@@ -2,6 +2,16 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
+import { proxy } from '@/app/calls-config';
+
+const API_BASE = proxy;
+const RECYCLE_ENDPOINT = `${API_BASE}/api/recycle-check`;
+
+type GeminiJson = {
+  recyclable?: string;
+  impact?: string;
+  [key: string]: unknown;
+};
 
 export default function CameraPage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -10,6 +20,10 @@ export default function CameraPage() {
   const [image, setImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isFrontCamera, setIsFrontCamera] = useState(true);
+  const [analysis, setAnalysis] = useState<string | null>(null);
+  const [analysisJson, setAnalysisJson] = useState<GeminiJson | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Cleanup stream on unmount
   useEffect(() => {
@@ -22,6 +36,9 @@ export default function CameraPage() {
 
   const startCamera = async () => {
     setError(null);
+    setAnalysis(null);
+    setAnalysisJson(null);
+    setAnalysisError(null);
     try {
       // Stop any existing stream first
       if (stream) {
@@ -96,13 +113,63 @@ export default function CameraPage() {
       // Convert to data URL (base64 image)
       const dataUrl = canvas.toDataURL('image/png');
       setImage(dataUrl);
+      setAnalysis(null);
+      setAnalysisJson(null);
+      setAnalysisError(null);
       stopCamera();
     }
   };
 
   const retakePhoto = () => {
     setImage(null);
+    setAnalysis(null);
+    setAnalysisJson(null);
+    setAnalysisError(null);
     startCamera();
+  };
+
+  const analyzePhoto = async () => {
+    if (!image) return;
+
+    setAnalysisError(null);
+    setIsAnalyzing(true);
+    setAnalysis(null);
+    setAnalysisJson(null);
+
+    try {
+      const responseFromDataUrl = await fetch(image);
+      const blob = await responseFromDataUrl.blob();
+
+      const formData = new FormData();
+      formData.append('photo', blob, 'capture.png');
+
+      const response = await fetch(RECYCLE_ENDPOINT, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorPayload = await response.json().catch(() => ({}));
+        throw new Error(errorPayload.error || 'Classification failed');
+      }
+
+      const data = await response.json();
+      const summary: string = data.summary ?? 'No summary returned.';
+      setAnalysis(summary);
+
+      try {
+        const parsed = JSON.parse(summary);
+        if (parsed && typeof parsed === 'object') {
+          setAnalysisJson(parsed as GeminiJson);
+        }
+      } catch {
+        // Gemini sometimes responds with plain text, which is fine.
+      }
+    } catch (err) {
+      setAnalysisError(err instanceof Error ? err.message : 'An unexpected error occurred.');
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   return (
@@ -123,13 +190,13 @@ export default function CameraPage() {
         </div>
 
         {/* Error Message */}
-        {error && (
+        {(error || analysisError) && (
           <div className="bg-red-500/10 border border-red-500/50 p-4 rounded-xl text-red-200 flex items-center gap-3">
             {/* AlertCircle Icon SVG */}
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-shrink-0">
               <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
             </svg>
-            <p className="text-sm">{error}</p>
+            <p className="text-sm">{error || analysisError}</p>
           </div>
         )}
 
@@ -210,24 +277,58 @@ export default function CameraPage() {
           )}
 
           {image && (
-            <div className="flex gap-4">
-               <button
-                onClick={retakePhoto}
-                className="bg-neutral-800 hover:bg-neutral-700 px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
-              >
-                {/* RefreshCcw Icon SVG */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
-                </svg>
-                Retake
-              </button>
-              <a
-                href={image}
-                download="capture.png"
-                className="bg-emerald-500 hover:bg-emerald-600 px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
-              >
-                Download
-              </a>
+            <div className="flex flex-col gap-4 w-full">
+              <div className="flex flex-wrap gap-4 justify-center">
+                <button
+                  onClick={retakePhoto}
+                  className="bg-neutral-800 hover:bg-neutral-700 px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
+                >
+                  {/* RefreshCcw Icon SVG */}
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+                  </svg>
+                  Retake
+                </button>
+                <button
+                  onClick={analyzePhoto}
+                  disabled={isAnalyzing}
+                  className="bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-500/60 px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
+                >
+                  {isAnalyzing ? 'Analyzing…' : 'Analyze with Gemini'}
+                </button>
+                <a
+                  href={image}
+                  download="capture.png"
+                  className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
+                >
+                  Download
+                </a>
+              </div>
+
+              {analysis && (
+                <div className="bg-neutral-800/60 border border-neutral-700 rounded-2xl p-4 space-y-2">
+                  <p className="text-sm uppercase tracking-wide text-neutral-400">Gemini classification</p>
+                  {analysisJson ? (
+                    <div className="space-y-1">
+                      {analysisJson.recyclable && (
+                        <p className="text-lg">
+                          <span className="text-neutral-400">Recyclable?</span> {analysisJson.recyclable}
+                        </p>
+                      )}
+                      {analysisJson.impact && (
+                        <p className="text-lg">
+                          <span className="text-neutral-400">Impact:</span> {analysisJson.impact}
+                        </p>
+                      )}
+                      {(!analysisJson.recyclable || !analysisJson.impact) && (
+                        <pre className="text-sm text-neutral-200 whitespace-pre-wrap">{analysis}</pre>
+                      )}
+                    </div>
+                  ) : (
+                    <pre className="text-sm text-neutral-200 whitespace-pre-wrap">{analysis}</pre>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
