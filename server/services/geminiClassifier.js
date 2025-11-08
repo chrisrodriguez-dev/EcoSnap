@@ -6,9 +6,9 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
 
-const PROMPT = `You are an expert recycling assistant. Analyze the photo and respond **only** with a valid JSON that matches this schema with < 3000 tokens:
+const PROMPT = `You are an expert recycling assistant. Analyze the photo and respond **only** with a valid JSON that matches this schema, using <3000 tokens:
 {
-  "itemName": "A brief name/description of the item(s) in the photo (e.g., 'Plastic Water Bottle', 'Cardboard Box', 'Aluminum Can').",
+  "itemName": "Brief name of the item detected (e.g., 'Plastic Coca-Cola Bottle', 'Banana Peel', 'Aluminum Can')",
   "recyclable": "yes" | "no",
   "impact": "<=2 sentences AND must contain at least one numeric claim (trees saved, CO2 avoided, energy hours, etc.), e.g., 'You saved 0.005 trees and enough energy to charge a phone for 15 hours.'",
   "preparation": "1-2 sentences telling the user how to prep the waste before recycling.",
