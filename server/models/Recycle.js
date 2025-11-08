@@ -11,6 +11,21 @@ const recycleSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    recyclable: {
+      type: String,
+      enum: ['yes', 'no'],
+      lowercase: true,
+      default: 'yes',
+      trim: true,
+    },
+    impactSummary: {
+      type: String,
+      trim: true,
+    },
+    preparation: {
+      type: String,
+      trim: true,
+    },
     quantity: {
       type: Number,
       min: 0,
@@ -25,6 +40,10 @@ const recycleSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    recommendedLocation: {
+      type: String,
+      trim: true,
+    },
     notes: {
       type: String,
       trim: true,
@@ -35,6 +54,38 @@ const recycleSchema = new mongoose.Schema(
         trim: true,
       },
     ],
+    meta: {
+      impactLevel: {
+        type: String,
+        enum: ['low', 'medium', 'high'],
+        lowercase: true,
+        trim: true,
+      },
+      size: {
+        type: String,
+        enum: ['small', 'medium', 'large'],
+        lowercase: true,
+        trim: true,
+      },
+      quantity: {
+        type: Number,
+        min: 1,
+      },
+      metrics: {
+        treesSaved: Number,
+        energyHours: Number,
+        co2KgReduced: Number,
+        co2GramsReduced: Number,
+      },
+    },
+    aiResponse: {
+      type: mongoose.Schema.Types.Mixed,
+    },
+    cloudinary: {
+      assetId: String,
+      publicId: String,
+      secureUrl: String,
+    },
     recycledAt: {
       type: Date,
       default: Date.now,

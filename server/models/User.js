@@ -34,6 +34,16 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    level: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    nextLevelAt: {
+      type: Number,
+      default: 600,
+      min: 0,
+    },
     profilePicture: {
       type: String,
       trim: true,
