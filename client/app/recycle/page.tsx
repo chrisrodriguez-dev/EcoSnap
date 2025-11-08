@@ -188,14 +188,20 @@ export default function CameraPage() {
       }
 
       const data = await response.json();
-      const summary: string = data.summary ?? 'No summary returned.';
+      const rawSummary = data.summary ?? 'No summary returned.';
+      const summary =
+        typeof rawSummary === 'string' ? rawSummary : JSON.stringify(rawSummary, null, 2);
       setAnalysis(summary);
-      console.log(data)
+      console.log('Gemini classification response:', data);
 
       try {
-        const parsed = JSON.parse(summary);
-        if (parsed && typeof parsed === 'object') {
-          setAnalysisJson(parsed as GeminiJson);
+        if (typeof rawSummary === 'string') {
+          const parsed = JSON.parse(rawSummary);
+          if (parsed && typeof parsed === 'object') {
+            setAnalysisJson(parsed as GeminiJson);
+          }
+        } else if (rawSummary && typeof rawSummary === 'object') {
+          setAnalysisJson(rawSummary as GeminiJson);
         }
       } catch {
         // Gemini sometimes responds with plain text, which is fine.
@@ -232,6 +238,9 @@ export default function CameraPage() {
       console.error(err);
     }
   };
+
+  const formatValue = (value: unknown) =>
+    typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 
   return (
     <ProtectedRoute>
@@ -324,18 +333,20 @@ export default function CameraPage() {
                 <>
                   {analysisJson.recyclable && (
                     <p>
-                      <strong>Recyclable:</strong> {analysisJson.recyclable}
+                      <strong>Recyclable:</strong> {formatValue(analysisJson.recyclable)}
                     </p>
                   )}
                   {analysisJson.impact && (
                     <p>
-                      <strong>Impact:</strong> {analysisJson.impact}
+                      <strong>Impact:</strong> {formatValue(analysisJson.impact)}
                     </p>
                   )}
-                  {(!analysisJson.recyclable || !analysisJson.impact) && <pre>{analysis}</pre>}
+                  {(!analysisJson.recyclable || !analysisJson.impact) && (
+                    <pre>{analysis ?? ''}</pre>
+                  )}
                 </>
               ) : (
-                <pre>{analysis}</pre>
+                <pre>{analysis ?? ''}</pre>
               )}
             </div>
           )}

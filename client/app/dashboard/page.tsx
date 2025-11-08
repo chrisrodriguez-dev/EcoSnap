@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import styles from './dashboard.module.css';
@@ -18,6 +18,30 @@ export default function DashboardPage() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<Array<{
+    _id: string;
+    name: string;
+    username: string;
+    points: number;
+    profilePicture?: string;
+  }>>([]);
+
+  useEffect(() => {
+    const loadLeaderboard = async () => {
+      try {
+        const response = await fetch(`${USERS_ENDPOINT}/leaderboard`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch leaderboard');
+        }
+        const data = await response.json();
+        setLeaderboard(Array.isArray(data.users) ? data.users : []);
+      } catch (error) {
+        console.error('Leaderboard fetch error:', error);
+      }
+    };
+
+    loadLeaderboard();
+  }, []);
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -75,7 +99,6 @@ export default function DashboardPage() {
           {/* Points Card */}
           <div className={styles.pointsCard}>
               <div className={styles.pointsCardLeft}>
-                  <p className={styles.pointsLabel}>This Week&rsquo;s Points</p>
                   <p className={styles.levelStatus}>Level 5 Recycler</p>
                   <h1 className={styles.pointsValue}>250 Points</h1>
               </div>
@@ -153,23 +176,23 @@ export default function DashboardPage() {
                   <span className={styles.sortIndicator}>Points ↑</span>
               </div>
               <div className={styles.leaderboardList}>
-                  <div className={styles.leaderboardItem}>
-                      <Image src="/pfp.jpg" alt="Jake Tran" width={48} height={48} className={styles.leaderboardAvatar} />
-                      <span className={styles.leaderboardName}>Jake Tran</span>
-                      <span className={styles.leaderboardPoints}>250 Points</span>
+                {leaderboard.slice(0, 5).map((user) => (
+                  <div key={user._id} className={styles.leaderboardItem}>
+                    <Image
+                      src={user.profilePicture || '/pfp.jpg'}
+                      alt={user.name}
+                      width={48}
+                      height={48}
+                      className={styles.leaderboardAvatar}
+                    />
+                    <span className={styles.leaderboardName}>{user.name}</span>
+                    <span className={styles.leaderboardPoints}>{user.points ?? 0} Points</span>
                   </div>
-                  <div className={styles.leaderboardItem}>
-                      <Image src="/pfp.jpg" alt="Aayush Mittu" width={48} height={48} className={styles.leaderboardAvatar} />
-                      <span className={styles.leaderboardName}>Aayush Mittu</span>
-                      <span className={styles.leaderboardPoints}>125 Points</span>
-                  </div>
-                  <div className={styles.leaderboardItem}>
-                      <Image src="/pfp.jpg" alt="User" width={48} height={48} className={styles.leaderboardAvatar} />
-                      <span className={styles.leaderboardName}>John Doe</span>
-                      <span className={styles.leaderboardPoints}>15 Points</span>
-                  </div>
+                ))}
+                {leaderboard.length === 0 && (
+                  <p className={styles.leaderboardEmpty}>No users yet.</p>
+                )}
               </div>
-              <button className={styles.viewMoreButton}>View More</button>
           </div>
 
           {/* Recycle Button */}
