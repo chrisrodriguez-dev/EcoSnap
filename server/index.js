@@ -1,0 +1,57 @@
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const userRoutes = require('./routes/users');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+const buildMongoUri = () => {
+  if (process.env.MONGO_URI) {
+    return process.env.MONGO_URI;
+  }
+
+  const user = process.env.MONGO_USER;
+  const password = process.env.MONGO_PASSWORD;
+  const host = process.env.MONGO_HOST || 'localhost:27017';
+  const dbName = process.env.MONGO_DB || 'ecosnap';
+
+  const auth = user && password ? `${encodeURIComponent(user)}:${encodeURIComponent(password)}@` : '';
+  return `mongodb+srv://${auth}${host}/?appName=${dbName}`;
+};
+
+const connectToDatabase = async () => {
+  const mongoUri = buildMongoUri();
+
+  if (!mongoUri) {
+    throw new Error('MongoDB connection string is missing. Check your .env file.');
+  }
+
+  await mongoose.connect(mongoUri, {
+    serverSelectionTimeoutMS: 5000,
+  });
+};
+
+app.use(express.json());
+
+app.use('/api/users', userRoutes);
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+connectToDatabase()
+  .then(() => {
+    console.log('Connected to MongoDB');
+    app.listen(PORT, () => {
+      console.log(`EcoSnap API listening on port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error('Failed to connect to MongoDB', error);
+    process.exit(1);
+  });
