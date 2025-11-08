@@ -17,6 +17,7 @@ export default function DashboardPage() {
   const { logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -172,7 +173,19 @@ export default function DashboardPage() {
           </div>
 
           {/* Recycle Button */}
-          <button className={styles.recycleButton} onClick={() => router.push('/recycle')}>Recycle</button>
+          <button
+            className={styles.recycleButton}
+            onClick={() => {
+              if (isTransitioning) return;
+              setIsTransitioning(true);
+              setTimeout(() => {
+                router.push('/recycle');
+              }, 400);
+            }}
+          >
+            Recycle
+          </button>
+          {isTransitioning && <div className={styles.fadeOverlay} />}
       </div>
     </ProtectedRoute>
   );

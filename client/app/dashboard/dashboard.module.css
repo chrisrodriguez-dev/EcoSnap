@@ -308,3 +308,20 @@
 .recycleButton:active {
     transform: translateY(0);
 }
+
+.fadeOverlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    animation: fadeToBlack 0.4s forwards;
+    pointer-events: none;
+}
+
+@keyframes fadeToBlack {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
