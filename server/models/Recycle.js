@@ -9,7 +9,6 @@ const recycleSchema = new mongoose.Schema(
     },
     materialType: {
       type: String,
-      required: true,
       trim: true,
     },
     quantity: {

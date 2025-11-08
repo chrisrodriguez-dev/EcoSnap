@@ -34,6 +34,10 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    profilePicture: {
+      type: String,
+      trim: true,
+    },
     recycles: [
       {
         type: mongoose.Schema.Types.ObjectId,

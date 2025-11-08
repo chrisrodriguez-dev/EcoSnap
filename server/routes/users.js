@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
+const { v2: cloudinary } = require('cloudinary');
 const User = require('../models/User');
 const UserSession = require('../models/UserSession');
 
@@ -22,6 +23,20 @@ const sanitizeUser = (userDoc) => {
 };
 
 const buildJwtSecret = () => process.env.JWT_SECRET || '';
+const ensureCloudinaryConfigured = () => {
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  if (![CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET].every(Boolean)) {
+    return null;
+  }
+
+  cloudinary.config({
+    cloud_name: CLOUDINARY_CLOUD_NAME,
+    api_key: CLOUDINARY_API_KEY,
+    api_secret: CLOUDINARY_API_SECRET,
+  });
+
+  return true;
+};
 
 const createSessionRecord = async (userId, token, req) => {
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
@@ -195,6 +210,57 @@ router.post('/logout', async (req, res) => {
   } catch (error) {
     console.error('Logout error:', error);
     return res.status(500).json({ message: 'Unable to log out.' });
+  }
+});
+
+const uploadImageToCloudinary = async (imageBase64) => {
+  if (!ensureCloudinaryConfigured()) {
+    throw new Error('CLOUDINARY_CONFIGURATION_MISSING');
+  }
+
+  const normalizedImage = imageBase64.startsWith('data:image')
+    ? imageBase64
+    : `data:image/jpeg;base64,${imageBase64}`;
+
+  const uploadResult = await cloudinary.uploader.upload(normalizedImage, {
+    folder: process.env.CLOUDINARY_PROFILE_FOLDER || 'ecosnap/profile_pictures',
+    overwrite: true,
+  });
+
+  return uploadResult?.secure_url || uploadResult?.url;
+};
+
+router.post('/profile-picture', async (req, res) => {
+  const { userId, image } = req.body || {};
+
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+    return res.status(400).json({ message: 'A valid userId is required.' });
+  }
+
+  if (!image || typeof image !== 'string') {
+    return res.status(400).json({ message: 'image (base64 string) is required.' });
+  }
+
+  try {
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const uploadUrl = await uploadImageToCloudinary(image.trim());
+
+    if (!uploadUrl) {
+      return res.status(502).json({ message: 'Failed to upload image.' });
+    }
+
+    user.profilePicture = uploadUrl;
+    await user.save();
+
+    return res.json({ user: sanitizeUser(user) });
+  } catch (error) {
+    console.error('Profile picture upload error:', error);
+    const status = /CLOUDINARY_CONFIGURATION_MISSING/.test(error.message) ? 500 : 502;
+    return res.status(status).json({ message: 'Unable to upload profile picture.' });
   }
 });
 
