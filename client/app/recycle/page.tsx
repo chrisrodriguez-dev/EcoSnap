@@ -3,6 +3,10 @@
 import { useRef, useState, useEffect } from 'react';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
 import { proxy } from '@/app/calls-config';
+import { getUserId } from '@/lib/auth/utils';
+import { useRouter } from 'next/navigation';
+
+import styles from './recycle.module.css'
 
 const API_BASE = proxy;
 const RECYCLE_ENDPOINT = `${API_BASE}/api/recycle-check`;
@@ -14,10 +18,12 @@ type GeminiJson = {
 };
 
 export default function CameraPage() {
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [image, setImage] = useState<string | null>(null);
+  const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isFrontCamera, setIsFrontCamera] = useState(true);
   const [analysis, setAnalysis] = useState<string | null>(null);
@@ -110,18 +116,33 @@ export default function CameraPage() {
 
       context.drawImage(video, 0, 0, width, height);
 
-      // Convert to data URL (base64 image)
-      const dataUrl = canvas.toDataURL('image/png');
-      setImage(dataUrl);
-      setAnalysis(null);
-      setAnalysisJson(null);
-      setAnalysisError(null);
-      stopCamera();
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          setError('Failed to capture photo. Please try again.');
+          return;
+        }
+
+        if (image) {
+          URL.revokeObjectURL(image);
+        }
+
+        const objectUrl = URL.createObjectURL(blob);
+        setCapturedBlob(blob);
+        setImage(objectUrl);
+        setAnalysis(null);
+        setAnalysisJson(null);
+        setAnalysisError(null);
+        stopCamera();
+      }, 'image/png');
     }
   };
 
   const retakePhoto = () => {
+    if (image) {
+      URL.revokeObjectURL(image);
+    }
     setImage(null);
+    setCapturedBlob(null);
     setAnalysis(null);
     setAnalysisJson(null);
     setAnalysisError(null);
@@ -129,7 +150,7 @@ export default function CameraPage() {
   };
 
   const analyzePhoto = async () => {
-    if (!image) return;
+    if (!image || !capturedBlob) return;
 
     setAnalysisError(null);
     setIsAnalyzing(true);
@@ -137,11 +158,14 @@ export default function CameraPage() {
     setAnalysisJson(null);
 
     try {
-      const responseFromDataUrl = await fetch(image);
-      const blob = await responseFromDataUrl.blob();
+      const userId = getUserId();
+      if (!userId) {
+        throw new Error('You must be signed in to analyze photos.');
+      }
 
       const formData = new FormData();
-      formData.append('photo', blob, 'capture.png');
+      formData.append('photo', capturedBlob, 'capture.png');
+      formData.append('userId', userId);
 
       const response = await fetch(RECYCLE_ENDPOINT, {
         method: 'POST',
@@ -172,167 +196,90 @@ export default function CameraPage() {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (image) {
+        URL.revokeObjectURL(image);
+      }
+    };
+  }, [image]);
+
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center p-4 text-white">
-        <div className="w-full max-w-md flex flex-col gap-6">
-        
-        {/* Header */}
-        <div className="text-center">
-          <h1 className="text-3xl font-bold tracking-tight flex items-center justify-center gap-2">
-            {/* Camera Icon SVG */}
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8 text-emerald-400">
-              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
-            </svg>
-            Next.js Camera
-          </h1>
-          <p className="text-neutral-400 mt-2">Capture images directly from your browser</p>
-        </div>
+      <div className={styles.cameraWrapper}>
+        <button
+          type="button"
+          className={styles.backButton}
+          onClick={() => router.push('/dashboard')}
+          aria-label="Back to dashboard"
+        >
+          <span className={styles.backIcon}>←</span>
+        </button>
+        {(error || analysisError) && <p>{error || analysisError}</p>}
 
-        {/* Error Message */}
-        {(error || analysisError) && (
-          <div className="bg-red-500/10 border border-red-500/50 p-4 rounded-xl text-red-200 flex items-center gap-3">
-            {/* AlertCircle Icon SVG */}
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-shrink-0">
-              <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
-            </svg>
-            <p className="text-sm">{error || analysisError}</p>
-          </div>
-        )}
-
-        {/* Main Viewport area */}
-        <div className="relative aspect-[3/4] w-full bg-black rounded-3xl overflow-hidden shadow-2xl border border-neutral-800">
-          {!stream && !image && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-500 gap-4">
-              {/* Image Icon SVG */}
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-16 h-16 opacity-50">
-                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
-              </svg>
-              <p>Camera is currently off</p>
-            </div>
-          )}
-
-          {/* ... existing code ... */}
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            className={`w-full h-full object-cover ${isFrontCamera ? 'scale-x-[-1]' : ''} ${image ? 'hidden' : 'block'}`}
-          />
-
-          {/* Captured Image Preview */}
-          {image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img 
-              src={image} 
-              alt="Captured" 
-              className="w-full h-full object-cover" 
+        <div style={{ width: '100%', maxWidth: 400 }}>
+          {!image && (
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              style={{
+                width: '100%',
+                height: 'auto',
+                transform: isFrontCamera ? 'scaleX(-1)' : 'none',
+              }}
             />
           )}
 
-          {/* Hidden canvas for capture */}
-          <canvas ref={canvasRef} className="hidden" />
+          {image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image} alt="Captured" style={{ width: '100%', height: 'auto' }} />
+          )}
+
+          <canvas ref={canvasRef} style={{ display: 'none' }} />
         </div>
 
-        {/* Controls */}
-        <div className="flex items-center justify-center gap-4">
+        <div>
           {!stream && !image && (
-            <button
-              onClick={startCamera}
-              className="bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
-            >
-              {/* Camera Icon SVG */}
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
-              </svg>
-              Start Camera
-            </button>
+            <button onClick={startCamera}>Start Camera</button>
           )}
 
           {stream && (
-            <div className="flex items-center gap-4">
-              <button
-                onClick={switchCamera}
-                className="bg-neutral-800 hover:bg-neutral-700 p-4 rounded-full transition-colors"
-                title="Switch Camera"
-              >
-                {/* RefreshCcw Icon SVG */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
-                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
-                </svg>
-              </button>
-              <button
-                onClick={capturePhoto}
-                className="bg-white hover:bg-neutral-200 text-black p-6 rounded-full transition-all transform active:scale-95 ring-4 ring-neutral-900 ring-offset-4 ring-offset-white"
-                title="Take Photo"
-              >
-                {/* Camera Icon SVG */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8">
-                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
-                </svg>
-              </button>
-              <div className="w-14" /> {/* Spacer to balance the switch button */}
-            </div>
+            <>
+              <button onClick={switchCamera}>Switch Camera</button>
+              <button onClick={capturePhoto}>Take Photo</button>
+            </>
           )}
 
           {image && (
-            <div className="flex flex-col gap-4 w-full">
-              <div className="flex flex-wrap gap-4 justify-center">
-                <button
-                  onClick={retakePhoto}
-                  className="bg-neutral-800 hover:bg-neutral-700 px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
-                >
-                  {/* RefreshCcw Icon SVG */}
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
-                  </svg>
-                  Retake
-                </button>
-                <button
-                  onClick={analyzePhoto}
-                  disabled={isAnalyzing}
-                  className="bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-500/60 px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
-                >
-                  {isAnalyzing ? 'Analyzing…' : 'Analyze with Gemini'}
-                </button>
-                <a
-                  href={image}
-                  download="capture.png"
-                  className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded-full font-semibold transition-colors flex items-center gap-2"
-                >
-                  Download
-                </a>
-              </div>
-
-              {analysis && (
-                <div className="bg-neutral-800/60 border border-neutral-700 rounded-2xl p-4 space-y-2">
-                  <p className="text-sm uppercase tracking-wide text-neutral-400">Gemini classification</p>
-                  {analysisJson ? (
-                    <div className="space-y-1">
-                      {analysisJson.recyclable && (
-                        <p className="text-lg">
-                          <span className="text-neutral-400">Recyclable?</span> {analysisJson.recyclable}
-                        </p>
-                      )}
-                      {analysisJson.impact && (
-                        <p className="text-lg">
-                          <span className="text-neutral-400">Impact:</span> {analysisJson.impact}
-                        </p>
-                      )}
-                      {(!analysisJson.recyclable || !analysisJson.impact) && (
-                        <pre className="text-sm text-neutral-200 whitespace-pre-wrap">{analysis}</pre>
-                      )}
-                    </div>
-                  ) : (
-                    <pre className="text-sm text-neutral-200 whitespace-pre-wrap">{analysis}</pre>
-                  )}
-                </div>
-              )}
-            </div>
+            <>
+              <button onClick={retakePhoto}>Retake</button>
+              <button onClick={analyzePhoto} disabled={isAnalyzing}>
+                {isAnalyzing ? 'Analyzing…' : 'Analyze'}
+              </button>
+              <a href={image} download="capture.png">
+                Download
+              </a>
+            </>
           )}
         </div>
-        </div>
+
+        {analysis && (
+          <div>
+            {analysisJson ? (
+              <>
+                {analysisJson.recyclable && <p>Recyclable: {analysisJson.recyclable}</p>}
+                {analysisJson.impact && <p>Impact: {analysisJson.impact}</p>}
+                {(!analysisJson.recyclable || !analysisJson.impact) && (
+                  <pre>{analysis}</pre>
+                )}
+              </>
+            ) : (
+              <pre>{analysis}</pre>
+            )}
+          </div>
+        )}
       </div>
     </ProtectedRoute>
   );
