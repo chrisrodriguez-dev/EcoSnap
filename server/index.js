@@ -1,7 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
+const cors = require('cors');
 const userRoutes = require('./routes/users');
+const geminiRoutes = require('./routes/gemini');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -32,9 +34,14 @@ const connectToDatabase = async () => {
   });
 };
 
+app.use(cors({
+  origin: process.env.CLIENT_ORIGIN || true,
+  credentials: true,
+}));
 app.use(express.json());
 
 app.use('/api/users', userRoutes);
+app.use('/api', geminiRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
