@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
+import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
 
 export default function CameraPage() {
   const videoRef = useRef(null);
@@ -104,8 +105,9 @@ export default function CameraPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center p-4 text-white">
-      <div className="w-full max-w-md flex flex-col gap-6">
+    <ProtectedRoute>
+      <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center p-4 text-white">
+        <div className="w-full max-w-md flex flex-col gap-6">
         
         {/* Header */}
         <div className="text-center">
@@ -229,6 +231,6 @@ export default function CameraPage() {
           )}
         </div>
       </div>
-    </div>
+    </ProtectedRoute>
   );
 }
