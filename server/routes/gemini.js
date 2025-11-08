@@ -10,7 +10,7 @@ const Recycle = require("../models/Recycle");
 
 const upload = multer({
   limits: {
-    fileSize: parseInt(process.env.UPLOAD_LIMIT_BYTES, 10), // default 5 MB
+    fileSize: parseInt(process.env.UPLOAD_LIMIT_BYTES || "5242880", 10),
   },
 });
 
@@ -95,24 +95,43 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
       return res.status(404).json({ error: "User not found." });
     }
 
-    const summary = await classifyImage(req.file.buffer, req.file.mimetype);
+    const classification = await classifyImage(
+      req.file.buffer,
+      req.file.mimetype
+    );
+
+    const {
+      summary,
+      preprocessingTip,
+      location,
+      recyclable,
+      details,
+      points,
+    } = classification;
 
     const recycleDoc = await Recycle.create({
       user: user._id,
       materialType: materialType || "unknown",
       quantity: Number.isFinite(Number(quantity)) ? Number(quantity) : 1,
-      pointsAwarded: 0,
-      dropOffLocation: dropOffLocation || "",
-      notes: notes || summary,
+      pointsAwarded: points,
+      dropOffLocation: dropOffLocation || location || "",
+      notes:
+        notes || details?.meta?.recyclabilityImpact || details?.recyclabilityImpact || summary,
       photos: uploadResult?.secure_url ? [uploadResult.secure_url] : [],
       recycledAt: new Date(),
     });
 
     user.recycles.push(recycleDoc._id);
+    user.points = (user.points || 0) + points;
     await user.save();
 
     res.json({
       summary,
+      preprocessingTip,
+      location,
+      recyclable,
+      points,
+      details,
       imageUrl: uploadResult?.secure_url,
       assetId: uploadResult?.asset_id,
       recycleId: recycleDoc._id,
