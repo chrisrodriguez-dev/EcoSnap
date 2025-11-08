@@ -1,0 +1,66 @@
+
+
+.appWrapper {
+    padding: 15px;
+    background-color: var(--main-bg);
+    height: 100vh;
+    font-family: 'Poppins', sans-serif;
+    color: white;
+    overflow-y: scroll;
+}
+
+.greeting, .progressHeader {
+    /* padding: 8px 0px; */
+    
+}
+
+.dashboardHeader {
+    font-size: 18px;
+    font-weight: bold;
+    padding: 22px 8px;
+}
+
+.userGreeting {
+    background-color: var(--green-bg);
+    width: 100%;
+    color: var(--dark-text);
+    border-radius: 14px;
+    height: 100px;
+    display: flex;
+    justify-content: space-between;
+    padding: 15px;
+}
+
+.greetingLeft {
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.greetingLeft h4 {
+    font-weight: normal;
+    font-size: 16px;
+}
+
+.greetingLeft h1 {
+    font-size: 36px;
+    font-weight: bold;
+    margin: 0;
+    padding: 0;
+}
+
+.greetingRight {
+    display: flex;
+    align-items: center;
+}
+
+.greetingRight img {
+    height: 80px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--secondary-bg);
+    object-fit: cover;
+    object-position: center;
+    
+}
+
