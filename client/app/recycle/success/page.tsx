@@ -2,14 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
 
 export default function RecycleSuccessPage() {
   const router = useRouter();
-  const [step, setStep] = useState(0); // 0 = Points, 1 = CO2, 2 = Streak
+  const [step, setStep] = useState(0); // 0 = Points, 1 = CO2, 2 = Streak, 3 = Summary & Leaderboard
 
   const handleNext = () => {
-    if (step < 2) {
+    if (step < 3) {
       setStep(step + 1);
     } else {
       router.push('/dashboard');
@@ -441,6 +442,102 @@ export default function RecycleSuccessPage() {
                   <span className="text-white text-4xl font-bold">6 Days</span>
                 </div>
               </div>
+              </div>
+
+              {/* Card 4: Summary & Leaderboard */}
+              <div className="w-full flex-shrink-0">
+                <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800 max-h-[500px] overflow-y-auto">
+                  {/* Summary Section */}
+                  <h2 className="text-white text-3xl font-bold mb-6">Summary</h2>
+
+                  <div className="space-y-5 mb-8">
+                    {/* Points Summary */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-[#FF4D67] flex items-center justify-center flex-shrink-0">
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                              <circle cx="8" cy="8" r="4" fill="white"/>
+                            </svg>
+                          </div>
+                          <span className="text-white font-medium text-lg">Points</span>
+                        </div>
+                        <span className="text-emerald-400 font-semibold text-lg">275/300</span>
+                      </div>
+                      <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full"
+                          style={{ width: '91.67%' }}
+                        ></div>
+                      </div>
+                    </div>
+
+                    {/* CO2 Summary */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-[#5EF16F] flex items-center justify-center flex-shrink-0">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#09140B" strokeWidth="2">
+                              <path d="M12 2C12 2 8 5 8 9c0 2 1.5 4 4 4s4-2 4-4c0-4-4-7-4-7z"/>
+                            </svg>
+                          </div>
+                          <span className="text-white font-medium text-lg">CO2 Reduced</span>
+                        </div>
+                        <span className="text-emerald-400 font-semibold text-lg">120/400</span>
+                      </div>
+                      <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full"
+                          style={{ width: '30%' }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Leaderboard Section */}
+                  <h2 className="text-white text-3xl font-bold mb-6">Leaderboard</h2>
+
+                  <div className="space-y-3">
+                    {/* Leaderboard Entry 1 */}
+                    <div className="flex items-center gap-3">
+                      <Image
+                        src="/pfp.jpg"
+                        alt="Jake Tran"
+                        width={48}
+                        height={48}
+                        className="rounded-full object-cover"
+                      />
+                      <span className="flex-1 text-white font-medium text-base">Jake Tran</span>
+                      <span className="text-white font-semibold text-base">250 Points</span>
+                    </div>
+
+                    {/* Leaderboard Entry 2 */}
+                    <div className="flex items-center gap-3">
+                      <Image
+                        src="/pfp.jpg"
+                        alt="Aayush Mittu"
+                        width={48}
+                        height={48}
+                        className="rounded-full object-cover"
+                      />
+                      <span className="flex-1 text-white font-medium text-base">Aayush Mittu</span>
+                      <span className="text-white font-semibold text-base">125 Points</span>
+                    </div>
+
+                    {/* Leaderboard Entry 3 */}
+                    <div className="flex items-center gap-3">
+                      <Image
+                        src="/pfp.jpg"
+                        alt="John Doe"
+                        width={48}
+                        height={48}
+                        className="rounded-full object-cover"
+                      />
+                      <span className="flex-1 text-white font-medium text-base">John Doe</span>
+                      <span className="text-white font-semibold text-base">15 Points</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
