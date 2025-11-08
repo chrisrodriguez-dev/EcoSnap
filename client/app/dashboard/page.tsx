@@ -2,28 +2,120 @@
 
 import styles from './dashboard.module.css'
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
+import { useRouter } from 'next/navigation';
 
 export default function DashboardPage() {
+  const router = useRouter();
   return (
     <ProtectedRoute>
       <div className={styles.appWrapper}>
+          {/* Header */}
           <div className={styles.greeting}>
               <h1 className={styles.dashboardHeader}>Hi, Jake!</h1>
           </div>
-          <div className={styles.userGreeting}>
-              <div className={styles.greetingLeft}>
-                  <h4>Level 5 Recycler</h4>
-                  <h1>250 Points</h1>
+
+          {/* Points Card */}
+          <div className={styles.pointsCard}>
+              <div className={styles.pointsCardLeft}>
+                  <p className={styles.pointsLabel}>This Week's Points</p>
+                  <p className={styles.levelStatus}>Level 5 Recycler</p>
+                  <h1 className={styles.pointsValue}>250 Points</h1>
               </div>
-              <div className={styles.greetingRight}>
-                  <img src="pfp.jpg" alt="" />
+              <div className={styles.pointsCardRight}>
+                  <img src="/pfp.jpg" alt="Profile" />
               </div>
           </div>
-          <div className={styles.progressHeader}>
-              <h1 className={styles.dashboardHeader}>Weekly Progress</h1>
+
+          {/* Level Progression */}
+          <div className={styles.levelProgressionSection}>
+              <h2 className={styles.sectionHeader}>Level Progression</h2>
+              <div className={styles.progressContainer}>
+                  <div className={styles.progressItems}>
+                      {/* Points Progress */}
+                      <div className={styles.progressItem}>
+                          <div className={styles.progressInfo}>
+                              <div className={styles.progressLeft}>
+                                  <div className={styles.iconCircle} style={{backgroundColor: '#FF4D67'}}>
+                                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                          <circle cx="8" cy="8" r="6" fill="white"/>
+                                      </svg>
+                                  </div>
+                                  <span className={styles.progressLabel}>Points</span>
+                              </div>
+                              <span className={styles.progressValue}>100/100</span>
+                          </div>
+                          <div className={styles.progressBar}>
+                              <div className={styles.progressFill} style={{width: '100%'}}></div>
+                          </div>
+                      </div>
+
+                      {/* Items Recycled Progress */}
+                      <div className={styles.progressItem}>
+                          <div className={styles.progressInfo}>
+                              <div className={styles.progressLeft}>
+                                  <div className={styles.iconCircle} style={{backgroundColor: '#FF8C42'}}>
+                                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                          <path d="M8 4L6 8h4l-2 4" stroke="white" strokeWidth="2" fill="none"/>
+                                      </svg>
+                                  </div>
+                                  <span className={styles.progressLabel}>Items Recycled</span>
+                              </div>
+                              <span className={styles.progressValue}>50/100</span>
+                          </div>
+                          <div className={styles.progressBar}>
+                              <div className={styles.progressFill} style={{width: '50%'}}></div>
+                          </div>
+                      </div>
+
+                      {/* CO2 Reduced Progress */}
+                      <div className={styles.progressItem}>
+                          <div className={styles.progressInfo}>
+                              <div className={styles.progressLeft}>
+                                  <div className={styles.iconCircle} style={{backgroundColor: '#5EF16F'}}>
+                                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                          <path d="M8 2C8 2 5 4 5 7c0 1.5 1 3 3 3s3-1.5 3-3c0-3-3-5-3-5z" fill="#09140B"/>
+                                      </svg>
+                                  </div>
+                                  <span className={styles.progressLabel}>CO2 Reduced</span>
+                              </div>
+                              <span className={styles.progressValue}>100</span>
+                          </div>
+                          <div className={styles.progressBar}>
+                              <div className={styles.progressFill} style={{width: '100%'}}></div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
           </div>
-          <div className={styles.progressWrapper}></div>
-          <div className={styles.leaderboardsHeader}></div>
+
+          {/* Leaderboard */}
+          <div className={styles.leaderboardSection}>
+              <div className={styles.leaderboardHeader}>
+                  <h2 className={styles.sectionHeader}>Leaderboard</h2>
+                  <span className={styles.sortIndicator}>Points ↑</span>
+              </div>
+              <div className={styles.leaderboardList}>
+                  <div className={styles.leaderboardItem}>
+                      <img src="/pfp.jpg" alt="Jake Tran" className={styles.leaderboardAvatar} />
+                      <span className={styles.leaderboardName}>Jake Tran</span>
+                      <span className={styles.leaderboardPoints}>250 Points</span>
+                  </div>
+                  <div className={styles.leaderboardItem}>
+                      <img src="/pfp.jpg" alt="Aayush Mittu" className={styles.leaderboardAvatar} />
+                      <span className={styles.leaderboardName}>Aayush Mittu</span>
+                      <span className={styles.leaderboardPoints}>125 Points</span>
+                  </div>
+                  <div className={styles.leaderboardItem}>
+                      <img src="/pfp.jpg" alt="User" className={styles.leaderboardAvatar} />
+                      <span className={styles.leaderboardName}>John Doe</span>
+                      <span className={styles.leaderboardPoints}>15 Points</span>
+                  </div>
+              </div>
+              <button className={styles.viewMoreButton}>View More</button>
+          </div>
+
+          {/* Recycle Button */}
+          <button className={styles.recycleButton} onClick={() => router.push('/camera')}>Recycle</button>
       </div>
     </ProtectedRoute>
   );

@@ -1,66 +1,263 @@
-
-
+/* Main Container */
 .appWrapper {
-    padding: 15px;
+    padding: 20px 16px;
     background-color: var(--main-bg);
-    height: 100vh;
+    min-height: 100vh;
     font-family: 'Poppins', sans-serif;
-    color: white;
-    overflow-y: scroll;
-}
-
-.greeting, .progressHeader {
-    /* padding: 8px 0px; */
-    
-}
-
-.dashboardHeader {
-    font-size: 18px;
-    font-weight: bold;
-    padding: 22px 8px;
-}
-
-.userGreeting {
-    background-color: var(--green-bg);
-    width: 100%;
-    color: var(--dark-text);
-    border-radius: 14px;
-    height: 100px;
+    color: var(--light-text);
+    overflow-y: auto;
     display: flex;
-    justify-content: space-between;
-    padding: 15px;
-}
-
-.greetingLeft {
-    display: flex;
-    justify-content: center;
     flex-direction: column;
+    gap: 20px;
+    padding-bottom: 100px;
 }
 
-.greetingLeft h4 {
-    font-weight: normal;
-    font-size: 16px;
-}
-
-.greetingLeft h1 {
-    font-size: 36px;
-    font-weight: bold;
-    margin: 0;
+/* Header */
+.greeting {
     padding: 0;
 }
 
-.greetingRight {
+.dashboardHeader {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+    padding: 0;
+    color: var(--light-text);
+}
+
+/* Points Card */
+.pointsCard {
+    background: linear-gradient(135deg, #5EF16F 0%, #4CD65D 100%);
+    width: 100%;
+    color: var(--dark-text);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 12px rgba(94, 241, 111, 0.2);
+}
+
+.pointsCardLeft {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pointsLabel {
+    font-size: 12px;
+    font-weight: 400;
+    margin: 0;
+    opacity: 0.8;
+    color: var(--dark-text);
+}
+
+.levelStatus {
+    font-size: 14px;
+    font-weight: 500;
+    margin: 0;
+    color: var(--dark-text);
+}
+
+.pointsValue {
+    font-size: 36px;
+    font-weight: 700;
+    margin: 4px 0 0 0;
+    color: var(--dark-text);
+}
+
+.pointsCardRight {
     display: flex;
     align-items: center;
 }
 
-.greetingRight img {
-    height: 80px;
-    aspect-ratio: 1;
+.pointsCardRight img {
+    width: 70px;
+    height: 70px;
     border-radius: 50%;
-    border: 2px solid var(--secondary-bg);
+    border: 3px solid var(--dark-text);
     object-fit: cover;
-    object-position: center;
-    
 }
 
+/* Level Progression Section */
+.levelProgressionSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sectionHeader {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--light-text);
+}
+
+.progressContainer {
+    background-color: #1B1C1A;
+    border-radius: 16px;
+    padding: 20px;
+}
+
+.progressItems {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.progressItem {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.progressInfo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.progressLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.iconCircle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.progressLabel {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--light-text);
+}
+
+.progressValue {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--light-text);
+}
+
+.progressBar {
+    width: 100%;
+    height: 10px;
+    background-color: #0D0E0C;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.progressFill {
+    height: 100%;
+    background: linear-gradient(90deg, #1B1C1A 0%, #5EF16F 100%);
+    border-radius: 6px;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 10px rgba(94, 241, 111, 0.4);
+}
+
+/* Leaderboard Section */
+.leaderboardSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.leaderboardHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sortIndicator {
+    font-size: 12px;
+    font-weight: 500;
+    color: #5EF16F;
+}
+
+.leaderboardList {
+    display: flex;
+    flex-direction: column;
+    background-color: #1B1C1A;
+    border-radius: 16px;
+    padding: 16px;
+    gap: 12px;
+}
+
+.leaderboardItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: transparent;
+}
+
+.leaderboardAvatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: none;
+}
+
+.leaderboardName {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--light-text);
+}
+
+.leaderboardPoints {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--light-text);
+}
+
+.viewMoreButton {
+    width: 100%;
+    padding: 16px;
+    background-color: transparent;
+    color: #5EF16F;
+    border: none;
+    border-top: 1px solid #0D0E0C;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.viewMoreButton:hover {
+    background-color: #0D0E0C;
+}
+
+/* Recycle Button */
+.recycleButton {
+    position: fixed;
+    bottom: 20px;
+    left: 16px;
+    right: 16px;
+    padding: 16px;
+    background-color: #5EF16F;
+    color: var(--dark-text);
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(94, 241, 111, 0.3);
+}
+
+.recycleButton:hover {
+    background-color: #4CD65D;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(94, 241, 111, 0.4);
+}
+
+.recycleButton:active {
+    transform: translateY(0);
+}

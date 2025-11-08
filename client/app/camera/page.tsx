@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
 
 export default function CameraPage() {
-  const videoRef = useRef(null);
-  const canvasRef = useRef(null);
-  const [stream, setStream] = useState(null);
-  const [image, setImage] = useState(null);
-  const [error, setError] = useState(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [image, setImage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isFrontCamera, setIsFrontCamera] = useState(true);
 
   // Cleanup stream on unmount
@@ -82,14 +82,15 @@ export default function CameraPage() {
 
       // Draw current video frame to canvas
       const context = canvas.getContext('2d');
-      
+      if (!context) return;
+
       // If using front camera, we might want to mirror the image horizontally
       // to make it feel more natural like a selfie
       if (isFrontCamera) {
         context.translate(width, 0);
         context.scale(-1, 1);
       }
-      
+
       context.drawImage(video, 0, 0, width, height);
 
       // Convert to data URL (base64 image)
@@ -229,6 +230,7 @@ export default function CameraPage() {
               </a>
             </div>
           )}
+        </div>
         </div>
       </div>
     </ProtectedRoute>
