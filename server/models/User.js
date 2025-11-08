@@ -2,11 +2,10 @@ const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema(
   {
-    email: {
+    phoneNumber: {
       type: String,
       required: true,
       unique: true,
-      lowercase: true,
       trim: true,
     },
     name: {
@@ -14,10 +13,33 @@ const userSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    username: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
     passwordHash: {
       type: String,
       required: true,
     },
+    university: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    points: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    recycles: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Recycle',
+      },
+    ],
     role: {
       type: String,
       enum: ['user', 'admin'],
