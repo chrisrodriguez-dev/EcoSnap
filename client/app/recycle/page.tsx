@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
 import { proxy } from '@/app/calls-config';
 import { getUserId } from '@/lib/auth/utils';
-import { useRouter } from 'next/navigation';
 
 import styles from './recycle.module.css'
 
@@ -30,6 +30,7 @@ export default function CameraPage() {
   const [analysisJson, setAnalysisJson] = useState<GeminiJson | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   // Cleanup stream on unmount
   useEffect(() => {
@@ -96,19 +97,22 @@ export default function CameraPage() {
     const video = videoRef.current;
     const canvas = canvasRef.current;
 
-    if (video && canvas) {
-      // Set canvas dimensions to match video stream
+    if (!video || !canvas) {
+      return Promise.reject(new Error('Camera not ready.'));
+    }
+
+    return new Promise<{ blob: Blob; previewUrl: string }>((resolve, reject) => {
       const width = video.videoWidth;
       const height = video.videoHeight;
       canvas.width = width;
       canvas.height = height;
 
-      // Draw current video frame to canvas
       const context = canvas.getContext('2d');
-      if (!context) return;
+      if (!context) {
+        reject(new Error('Unable to access canvas context.'));
+        return;
+      }
 
-      // If using front camera, we might want to mirror the image horizontally
-      // to make it feel more natural like a selfie
       if (isFrontCamera) {
         context.translate(width, 0);
         context.scale(-1, 1);
@@ -118,7 +122,9 @@ export default function CameraPage() {
 
       canvas.toBlob((blob) => {
         if (!blob) {
-          setError('Failed to capture photo. Please try again.');
+          const err = new Error('Failed to capture photo. Please try again.');
+          setError(err.message);
+          reject(err);
           return;
         }
 
@@ -133,8 +139,9 @@ export default function CameraPage() {
         setAnalysisJson(null);
         setAnalysisError(null);
         stopCamera();
+        resolve({ blob, previewUrl: objectUrl });
       }, 'image/png');
-    }
+    });
   };
 
   const retakePhoto = () => {
@@ -149,8 +156,11 @@ export default function CameraPage() {
     startCamera();
   };
 
-  const analyzePhoto = async () => {
-    if (!image || !capturedBlob) return;
+  const analyzePhoto = async (blobOverride?: Blob) => {
+    const blobToUse = blobOverride ?? capturedBlob;
+    if (!blobToUse) {
+      return;
+    }
 
     setAnalysisError(null);
     setIsAnalyzing(true);
@@ -164,7 +174,7 @@ export default function CameraPage() {
       }
 
       const formData = new FormData();
-      formData.append('photo', capturedBlob, 'capture.png');
+      formData.append('photo', blobToUse, 'capture.png');
       formData.append('userId', userId);
 
       const response = await fetch(RECYCLE_ENDPOINT, {
@@ -180,6 +190,7 @@ export default function CameraPage() {
       const data = await response.json();
       const summary: string = data.summary ?? 'No summary returned.';
       setAnalysis(summary);
+      console.log(data)
 
       try {
         const parsed = JSON.parse(summary);
@@ -204,82 +215,132 @@ export default function CameraPage() {
     };
   }, [image]);
 
+  const handleScan = async () => {
+    if (image) {
+      return;
+    }
+
+    if (!stream) {
+      await startCamera();
+      return;
+    }
+
+    try {
+      const { blob } = await capturePhoto();
+      await analyzePhoto(blob);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   return (
     <ProtectedRoute>
-      <div className={styles.cameraWrapper}>
-        <button
-          type="button"
-          className={styles.backButton}
-          onClick={() => router.push('/dashboard')}
-          aria-label="Back to dashboard"
-        >
-          <span className={styles.backIcon}>←</span>
-        </button>
-        {(error || analysisError) && <p>{error || analysisError}</p>}
-
-        <div style={{ width: '100%', maxWidth: 400 }}>
-          {!image && (
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              style={{
-                width: '100%',
-                height: 'auto',
-                transform: isFrontCamera ? 'scaleX(-1)' : 'none',
+      <div className={styles.screen}>
+        <div className={`${styles.fadeContainer} ${isClosing ? styles.fadeOut : ''}`}>
+          <div className={styles.device}>
+            <div className={styles.topBar}>
+            <button
+              type="button"
+              className={styles.closeButton}
+              onClick={() => {
+                if (isClosing) return;
+                setIsClosing(true);
+                setTimeout(() => {
+                  router.push('/dashboard');
+                }, 400);
               }}
-            />
-          )}
-
-          {image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="Captured" style={{ width: '100%', height: 'auto' }} />
-          )}
-
-          <canvas ref={canvasRef} style={{ display: 'none' }} />
-        </div>
-
-        <div>
-          {!stream && !image && (
-            <button onClick={startCamera}>Start Camera</button>
-          )}
-
-          {stream && (
-            <>
-              <button onClick={switchCamera}>Switch Camera</button>
-              <button onClick={capturePhoto}>Take Photo</button>
-            </>
-          )}
-
-          {image && (
-            <>
-              <button onClick={retakePhoto}>Retake</button>
-              <button onClick={analyzePhoto} disabled={isAnalyzing}>
-                {isAnalyzing ? 'Analyzing…' : 'Analyze'}
-              </button>
-              <a href={image} download="capture.png">
-                Download
-              </a>
-            </>
-          )}
-        </div>
-
-        {analysis && (
-          <div>
-            {analysisJson ? (
-              <>
-                {analysisJson.recyclable && <p>Recyclable: {analysisJson.recyclable}</p>}
-                {analysisJson.impact && <p>Impact: {analysisJson.impact}</p>}
-                {(!analysisJson.recyclable || !analysisJson.impact) && (
-                  <pre>{analysis}</pre>
-                )}
-              </>
-            ) : (
-              <pre>{analysis}</pre>
-            )}
+              aria-label="Back to dashboard"
+            >
+              ✕
+            </button>
           </div>
-        )}
+
+          {analysisError && <p className={styles.errorMessage}>{analysisError}</p>}
+          {error && <p className={styles.errorMessage}>{error}</p>}
+
+          <div className={styles.previewFrame}>
+            {!image && (
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={styles.previewVideo}
+                style={{ transform: isFrontCamera ? 'scaleX(-1)' : 'none' }}
+              />
+            )}
+
+            {image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={image} alt="Captured" className={styles.previewImage} />
+            )}
+
+            <canvas ref={canvasRef} className={styles.hiddenCanvas} />
+          </div>
+
+          {!image ? (
+            <div className={styles.controls}>
+              {stream && (
+                <button
+                  type="button"
+                  className={styles.switchButton}
+                  onClick={switchCamera}
+                  aria-label="Switch camera"
+                  disabled={isAnalyzing}
+                >
+                  ↺
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.scanButton}
+                onClick={handleScan}
+                disabled={isAnalyzing}
+              >
+                {stream ? (isAnalyzing ? 'Scanning…' : 'Scan') : 'Enable Camera'}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={styles.retakeButton}
+              onClick={retakePhoto}
+              disabled={isAnalyzing}
+            >
+              {isAnalyzing ? (
+                <>
+                  <span className={styles.spinner} aria-hidden="true" />
+                  Processing…
+                </>
+              ) : (
+                'Retake'
+              )}
+            </button>
+          )}
+
+          {analysis && (
+            <div className={styles.analysisCard}>
+              {analysisJson ? (
+                <>
+                  {analysisJson.recyclable && (
+                    <p>
+                      <strong>Recyclable:</strong> {analysisJson.recyclable}
+                    </p>
+                  )}
+                  {analysisJson.impact && (
+                    <p>
+                      <strong>Impact:</strong> {analysisJson.impact}
+                    </p>
+                  )}
+                  {(!analysisJson.recyclable || !analysisJson.impact) && <pre>{analysis}</pre>}
+                </>
+              ) : (
+                <pre>{analysis}</pre>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
       </div>
     </ProtectedRoute>
   );
