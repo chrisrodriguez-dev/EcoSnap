@@ -46,7 +46,7 @@ export default function DashboardPage() {
       setLogoutError(error instanceof Error ? error.message : 'Failed to log out.');
     } finally {
       logout();
-      router.push('/login');
+      router.push('/auth');
       setIsLoggingOut(false);
     }
   };

@@ -1,0 +1,47 @@
+
+:root {
+  --main-bg: #000;
+  --secondary-bg: #1B1C1A;
+  --green-bg: #5EF16F;
+  --dark-text: #09140B;
+  --light-text: #FFFFFF;
+}
+
+.authWrapper {
+    height: 100vh;
+    width: 100%;
+    font-family: 'Poppins', sans-serif;
+}
+
+.authWrapper img {
+    height: 100%;
+    width: 100%;
+    z-index: 0;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.8;
+}
+
+.authContainer {
+    z-index: 2;
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 70px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    height: 100%;
+}
+
+.authHeader {
+    text-align: center;
+    color: var(--light-text);
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.authButtons {
+    
+}
