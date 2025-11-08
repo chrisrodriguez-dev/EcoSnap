@@ -172,7 +172,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Recycle Button */}
-          <button className={styles.recycleButton} onClick={() => router.push('/camera')}>Recycle</button>
+          <button className={styles.recycleButton} onClick={() => router.push('/recycle')}>Recycle</button>
       </div>
     </ProtectedRoute>
   );
