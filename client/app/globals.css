@@ -13,5 +13,13 @@ body {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  min-height: 100dvh;
+  background-color: var(--main-bg);
+  color: var(--light-text);
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}

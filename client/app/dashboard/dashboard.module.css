@@ -10,14 +10,15 @@
 .appWrapper {
     padding: 20px 16px;
     background-color: var(--main-bg);
-    min-height: 100vh;
+    min-height: 100dvh;
+    padding-top: calc(20px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
     font-family: 'Poppins', sans-serif;
     color: var(--light-text);
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 20px;
-    padding-bottom: 100px;
 }
 
 /* Header */
@@ -86,21 +87,15 @@
 .pointsCardLeft {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+
     color: var(--dark-text);
 }
 
-.pointsLabel {
-    font-size: 12px;
-    font-weight: 400;
-    margin: 0;
-    opacity: 0.8;
-    color: var(--dark-text);
-}
+
 
 .levelStatus {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: normal;
     margin: 0;
     color: var(--dark-text);
 }
@@ -108,7 +103,7 @@
 .pointsValue {
     font-size: 36px;
     font-weight: 700;
-    margin: 4px 0 0 0;
+    margin: 0px 0 0 0;
     color: var(--dark-text);
 }
 
@@ -258,6 +253,12 @@
     color: var(--light-text);
 }
 
+.leaderboardEmpty {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    padding: 16px 0;
+    font-size: 0.9rem;
+}
 .leaderboardPoints {
     font-size: 14px;
     font-weight: 600;
