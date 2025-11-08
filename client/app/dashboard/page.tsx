@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import styles from './dashboard.module.css';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
@@ -73,12 +74,12 @@ export default function DashboardPage() {
           {/* Points Card */}
           <div className={styles.pointsCard}>
               <div className={styles.pointsCardLeft}>
-                  <p className={styles.pointsLabel}>This Week's Points</p>
+                  <p className={styles.pointsLabel}>This Week&rsquo;s Points</p>
                   <p className={styles.levelStatus}>Level 5 Recycler</p>
                   <h1 className={styles.pointsValue}>250 Points</h1>
               </div>
               <div className={styles.pointsCardRight}>
-                  <img src="/pfp.jpg" alt="Profile" />
+                  <Image src="/pfp.jpg" alt="Profile" width={70} height={70} priority />
               </div>
           </div>
 
@@ -152,17 +153,17 @@ export default function DashboardPage() {
               </div>
               <div className={styles.leaderboardList}>
                   <div className={styles.leaderboardItem}>
-                      <img src="/pfp.jpg" alt="Jake Tran" className={styles.leaderboardAvatar} />
+                      <Image src="/pfp.jpg" alt="Jake Tran" width={48} height={48} className={styles.leaderboardAvatar} />
                       <span className={styles.leaderboardName}>Jake Tran</span>
                       <span className={styles.leaderboardPoints}>250 Points</span>
                   </div>
                   <div className={styles.leaderboardItem}>
-                      <img src="/pfp.jpg" alt="Aayush Mittu" className={styles.leaderboardAvatar} />
+                      <Image src="/pfp.jpg" alt="Aayush Mittu" width={48} height={48} className={styles.leaderboardAvatar} />
                       <span className={styles.leaderboardName}>Aayush Mittu</span>
                       <span className={styles.leaderboardPoints}>125 Points</span>
                   </div>
                   <div className={styles.leaderboardItem}>
-                      <img src="/pfp.jpg" alt="User" className={styles.leaderboardAvatar} />
+                      <Image src="/pfp.jpg" alt="User" width={48} height={48} className={styles.leaderboardAvatar} />
                       <span className={styles.leaderboardName}>John Doe</span>
                       <span className={styles.leaderboardPoints}>15 Points</span>
                   </div>

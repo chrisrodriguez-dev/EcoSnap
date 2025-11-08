@@ -23,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={``}
+        className={`${poppins.className} ${poppins.variable}`}
       >
         <AuthProvider>
           {children}
