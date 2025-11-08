@@ -23,7 +23,7 @@ function getModel() {
     model: process.env.GEMINI_MODEL_ID || "gemini-2.5-flash",
     generationConfig: {
       temperature: 0.35,
-      maxOutputTokens: 512,
+      maxOutputTokens: 1024,
     },
     safetySettings: [],
   });
