@@ -1,3 +1,5 @@
+import { proxy } from '@/app/calls-config';
+
 export interface User {
   _id: string;
   name: string;
@@ -8,9 +10,12 @@ export interface User {
   // Add other user properties as needed
 }
 
+const API_BASE = proxy;
+const USERS_ENDPOINT = `${API_BASE}/api/users`;
+
 export async function getUser(userId: string): Promise<User> {
   try {
-    const response = await fetch(`http://localhost:3000/api/users/user?userId=${userId}`, {
+    const response = await fetch(`${USERS_ENDPOINT}/user?userId=${userId}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',

@@ -1,17 +1,73 @@
 'use client';
 
-import styles from './dashboard.module.css'
-import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import styles from './dashboard.module.css';
+import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { getToken } from '@/lib/auth/utils';
+import { proxy } from '../calls-config';
+
+const API_BASE = proxy;
+const USERS_ENDPOINT = `${API_BASE}/api/users`;
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { logout } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) {
+      return;
+    }
+
+    setIsLoggingOut(true);
+    setLogoutError(null);
+    const token = getToken();
+
+    try {
+      if (token) {
+        const response = await fetch(`${USERS_ENDPOINT}/logout`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ token }),
+        });
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.message || 'Failed to log out.');
+        }
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+      setLogoutError(error instanceof Error ? error.message : 'Failed to log out.');
+    } finally {
+      logout();
+      router.push('/login');
+      setIsLoggingOut(false);
+    }
+  };
+
   return (
     <ProtectedRoute>
       <div className={styles.appWrapper}>
-          {/* Header */}
-          <div className={styles.greeting}>
+          <div className={styles.topBar}>
+            <div className={styles.greeting}>
               <h1 className={styles.dashboardHeader}>Hi, Jake!</h1>
+              {logoutError && <p className={styles.logoutError}>{logoutError}</p>}
+            </div>
+            <button
+              type="button"
+              className={styles.logoutButton}
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              aria-label="Logout"
+            >
+              {isLoggingOut ? '…' : '→'}
+            </button>
           </div>
 
           {/* Points Card */}

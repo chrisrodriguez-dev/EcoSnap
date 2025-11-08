@@ -1,4 +1,12 @@
 /* Main Container */
+
+:root {
+  --main-bg: #000;
+  --secondary-bg: #1B1C1A;
+  --green-bg: #5EF16F;
+  --dark-text: #09140B;
+  --light-text: #FFFFFF;
+}
 .appWrapper {
     padding: 20px 16px;
     background-color: var(--main-bg);
@@ -21,8 +29,44 @@
     font-size: 20px;
     font-weight: 600;
     margin: 0;
-    padding: 0;
+    padding: 0px 8px;
+
+}
+
+.topBar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.logoutButton {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background-color: transparent;
     color: var(--light-text);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+.logoutButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.logoutButton:not(:disabled):hover {
+    background-color: rgba(94, 241, 111, 0.15);
+    color: #5EF16F;
+}
+
+.logoutError {
+    color: #ff6b6b;
+    font-size: 13px;
+    margin: 4px 0 0;
 }
 
 /* Points Card */
@@ -36,12 +80,14 @@
     justify-content: space-between;
     align-items: center;
     box-shadow: 0 4px 12px rgba(94, 241, 111, 0.2);
+    
 }
 
 .pointsCardLeft {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    color: var(--dark-text);
 }
 
 .pointsLabel {
@@ -91,6 +137,7 @@
     font-weight: 600;
     margin: 0;
     color: var(--light-text);
+    padding: 0px 8px;
 }
 
 .progressContainer {
