@@ -298,15 +298,25 @@ router.post("/recycle/confirm", async (req, res) => {
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
     const yesterdayKey = yesterday.toISOString().split("T")[0];
+
+    // Initialize streakDates if undefined
     const streakDates = Array.isArray(user.streakDates)
       ? [...user.streakDates]
       : [];
-    let streak = user.streak || 0;
 
+    // Initialize streak if undefined or null
+    let streak = typeof user.streak === 'number' ? user.streak : 0;
+    let streakIncreased = false;
+
+    // Only update streak if user hasn't recycled today yet
     if (!streakDates.includes(todayKey)) {
-      if (streakDates.includes(yesterdayKey)) {
+      streakIncreased = true;
+      // Check if this continues a streak from yesterday
+      if (streakDates.length === 0 || streakDates.includes(yesterdayKey)) {
+        // First time ever OR continuing from yesterday
         streak += 1;
       } else {
+        // Streak was broken, restart at 1
         streak = 1;
       }
       streakDates.push(todayKey);
@@ -321,6 +331,7 @@ router.post("/recycle/confirm", async (req, res) => {
       recycleId: recycleDoc._id,
       points: sanitizedPoints,
       streak,
+      streakIncreased,
       levelProgress: {
         level: newLevel,
         totals: {
@@ -330,6 +341,13 @@ router.post("/recycle/confirm", async (req, res) => {
         },
         nextLevelAt,
         currentLevelFloor,
+      },
+      details: {
+        itemName: details?.itemName || materialType || "Item",
+        metrics: {
+          co2GramsReduced: sanitizedCo2 * 1000,
+          co2KgReduced: sanitizedCo2,
+        },
       },
     });
   } catch (error) {

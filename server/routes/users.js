@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const { v2: cloudinary } = require('cloudinary');
 const User = require('../models/User');
 const UserSession = require('../models/UserSession');
+const { getLevelStats, requirementForLevel, cumulativeRequirementForLevel } = require('../services/leveling');
 
 const router = express.Router();
 
@@ -280,6 +281,150 @@ router.get('/leaderboard', async (_req, res) => {
   } catch (error) {
     console.error('Leaderboard fetch error:', error);
     return res.status(500).json({ message: 'Unable to fetch leaderboard.' });
+  }
+});
+
+// Get level information for a specific level
+router.get('/level-info/:level', (req, res) => {
+  const level = parseInt(req.params.level, 10);
+
+  if (!Number.isFinite(level) || level < 1 || level > 100) {
+    return res.status(400).json({ message: 'Level must be between 1 and 100.' });
+  }
+
+  const perLevelRequirement = requirementForLevel(level);
+  const cumulativeRequirement = cumulativeRequirementForLevel(level);
+  const nextLevelCumulative = cumulativeRequirementForLevel(level + 1);
+
+  return res.json({
+    level,
+    perLevelRequirement,
+    cumulativeRequirement,
+    nextLevelRequirement: nextLevelCumulative,
+  });
+});
+
+// Get level progression table
+router.get('/level-progression', (req, res) => {
+  const maxLevel = parseInt(req.query.maxLevel, 10) || 20;
+
+  if (!Number.isFinite(maxLevel) || maxLevel < 1 || maxLevel > 100) {
+    return res.status(400).json({ message: 'maxLevel must be between 1 and 100.' });
+  }
+
+  const progression = [];
+  for (let i = 1; i <= maxLevel; i++) {
+    progression.push({
+      level: i,
+      perLevel: requirementForLevel(i),
+      cumulative: cumulativeRequirementForLevel(i),
+    });
+  }
+
+  return res.json({ progression });
+});
+
+// Calculate what level a user would be at with given stats
+router.post('/calculate-level', (req, res) => {
+  const { points, items, co2Kg } = req.body || {};
+
+  if (
+    !Number.isFinite(Number(points)) ||
+    !Number.isFinite(Number(items)) ||
+    !Number.isFinite(Number(co2Kg))
+  ) {
+    return res.status(400).json({
+      message: 'points, items, and co2Kg are required and must be numbers.',
+    });
+  }
+
+  const stats = getLevelStats({
+    points: Number(points),
+    items: Number(items),
+    co2Kg: Number(co2Kg),
+  });
+
+  return res.json(stats);
+});
+
+// Get user's level progress with detailed breakdown
+router.get('/user/:userId/level-progress', async (req, res) => {
+  const { userId } = req.params;
+
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+    return res.status(400).json({ message: 'A valid userId is required.' });
+  }
+
+  try {
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const stats = getLevelStats({
+      points: user.points || 0,
+      items: user.itemsRecycled || 0,
+      co2Kg: user.co2KgReduced || 0,
+    });
+
+    const currentTotals = {
+      points: user.points || 0,
+      items: user.itemsRecycled || 0,
+      co2Kg: user.co2KgReduced || 0,
+    };
+
+    // Calculate progress percentage for each metric
+    const progressToNext = {
+      points: {
+        current: currentTotals.points - stats.currentLevelFloor.points,
+        needed: stats.nextLevelAt.points - stats.currentLevelFloor.points,
+        percentage: Math.min(
+          100,
+          ((currentTotals.points - stats.currentLevelFloor.points) /
+            (stats.nextLevelAt.points - stats.currentLevelFloor.points)) *
+            100
+        ),
+      },
+      items: {
+        current: currentTotals.items - stats.currentLevelFloor.items,
+        needed: stats.nextLevelAt.items - stats.currentLevelFloor.items,
+        percentage: Math.min(
+          100,
+          ((currentTotals.items - stats.currentLevelFloor.items) /
+            (stats.nextLevelAt.items - stats.currentLevelFloor.items)) *
+            100
+        ),
+      },
+      co2Kg: {
+        current: currentTotals.co2Kg - stats.currentLevelFloor.co2Kg,
+        needed: stats.nextLevelAt.co2Kg - stats.currentLevelFloor.co2Kg,
+        percentage: Math.min(
+          100,
+          ((currentTotals.co2Kg - stats.currentLevelFloor.co2Kg) /
+            (stats.nextLevelAt.co2Kg - stats.currentLevelFloor.co2Kg)) *
+            100
+        ),
+      },
+    };
+
+    // Calculate how close to leveling up (minimum of all three percentages)
+    const overallProgress = Math.min(
+      progressToNext.points.percentage,
+      progressToNext.items.percentage,
+      progressToNext.co2Kg.percentage
+    );
+
+    return res.json({
+      level: stats.level,
+      currentTotals,
+      nextLevelAt: stats.nextLevelAt,
+      currentLevelFloor: stats.currentLevelFloor,
+      progressToNext,
+      overallProgress,
+    });
+  } catch (error) {
+    console.error('Level progress error:', error);
+    return res.status(500).json({ message: 'Unable to fetch level progress.' });
   }
 });
 

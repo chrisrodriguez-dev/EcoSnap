@@ -1,4 +1,8 @@
 const mongoose = require('mongoose');
+const { cumulativeRequirementForLevel } = require('../services/leveling');
+
+// Get the requirements for level 2 (first level up)
+const level2Requirements = cumulativeRequirementForLevel(2);
 
 const userSchema = new mongoose.Schema(
   {
@@ -50,9 +54,9 @@ const userSchema = new mongoose.Schema(
       min: 1,
     },
     nextLevelAt: {
-      points: { type: Number, default: 600, min: 0 },
-      items: { type: Number, default: 5, min: 0 },
-      co2Kg: { type: Number, default: 0.8, min: 0 },
+      points: { type: Number, default: level2Requirements.points, min: 0 },
+      items: { type: Number, default: level2Requirements.items, min: 0 },
+      co2Kg: { type: Number, default: level2Requirements.co2Kg, min: 0 },
     },
     profilePicture: {
       type: String,
@@ -64,6 +68,15 @@ const userSchema = new mongoose.Schema(
         ref: 'Recycle',
       },
     ],
+    streak: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    streakDates: {
+      type: [String],
+      default: [],
+    },
     role: {
       type: String,
       enum: ['user', 'admin'],

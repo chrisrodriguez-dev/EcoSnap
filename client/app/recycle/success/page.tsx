@@ -9,6 +9,7 @@ import { proxy } from '@/app/calls-config';
 type RecycleData = {
   points: number;
   streak?: number;
+  streakIncreased?: boolean;
   levelProgress?: {
     level: number;
     totals: {
@@ -42,7 +43,7 @@ type LeaderboardUser = {
 export default function RecycleSuccessPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [step, setStep] = useState(0); // 0 = Points, 1 = CO2, 2 = Streak, 3 = Summary & Leaderboard
+  const [step, setStep] = useState(0); // 0 = Points, 1 = CO2, 2 = Streak (if increased), 3 = Summary & Leaderboard
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
 
   const recycleData: RecycleData | null = useMemo(() => {
@@ -51,7 +52,10 @@ export default function RecycleSuccessPage() {
       return null;
     }
     try {
-      return JSON.parse(decodeURIComponent(dataParam));
+      const parsed = JSON.parse(decodeURIComponent(dataParam));
+      console.log('Success page - parsed recycle data:', parsed);
+      console.log('Success page - streak value:', parsed.streak);
+      return parsed;
     } catch (error) {
       console.error('Failed to parse recycle data:', error);
       return null;
@@ -77,7 +81,10 @@ export default function RecycleSuccessPage() {
   }, []);
 
   const handleNext = () => {
-    if (step < 3) {
+    const showStreak = recycleData?.streakIncreased === true;
+    const totalSteps = showStreak ? 3 : 2; // 4 cards if streak shown, 3 if not (0-indexed so max is 3 or 2)
+
+    if (step < totalSteps) {
       setStep(step + 1);
     } else {
       router.push('/dashboard');
@@ -90,7 +97,7 @@ export default function RecycleSuccessPage() {
   const nextLevelPoints = recycleData?.levelProgress?.nextLevelAt?.points || 1;
   const pointsProgress = totalPoints > 0 ? ((totalPoints / nextLevelPoints) * 100).toFixed(2) : 0;
 
-  const co2GramsReduced = recycleData?.details?.metrics?.co2GramsReduced || 0;
+  const co2GramsReduced = (recycleData?.details?.metrics?.co2GramsReduced || 0) *.001;
   const totalCO2Kg = recycleData?.levelProgress?.totals?.co2Kg || 0;
   const nextLevelCO2Kg = recycleData?.levelProgress?.nextLevelAt?.co2Kg || 1;
   const co2Progress = totalCO2Kg > 0 ? ((totalCO2Kg / nextLevelCO2Kg) * 100).toFixed(2) : 0;
@@ -473,7 +480,7 @@ export default function RecycleSuccessPage() {
                 <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
                 {/* CO2 Amount */}
                 <h2 className="text-white text-5xl font-bold text-center mb-6">
-                  {co2GramsReduced}g CO₂ Reduced
+                  {typeof co2GramsReduced === 'number' ? co2GramsReduced.toFixed(2) : co2GramsReduced}kg CO₂ Reduced
                 </h2>
 
                 {/* Progress Section */}
@@ -487,7 +494,7 @@ export default function RecycleSuccessPage() {
                       </div>
                       <span className="text-white font-medium">CO2 Reduced</span>
                     </div>
-                    <span className="text-emerald-400 font-semibold">{totalCO2Kg.toFixed(2)}/{nextLevelCO2Kg}</span>
+                    <span className="text-emerald-400 font-semibold">{totalCO2Kg.toFixed(2)}/{nextLevelCO2Kg.toFixed(2)}kg</span>
                   </div>
 
                   {/* Progress Bar */}
@@ -501,26 +508,30 @@ export default function RecycleSuccessPage() {
               </div>
               </div>
 
-              {/* Card 3: Streak */}
-              <div className="w-full flex-shrink-0">
-                <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
-                {/* Streak Heading */}
-                <h2 className="text-white text-5xl font-bold text-center mb-6 leading-tight">
-                  Streak Increased
-                </h2>
+              {/* Card 3: Streak - Only show if streak increased */}
+              {recycleData?.streakIncreased && (
+                <div className="w-full flex-shrink-0">
+                  <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
+                  {/* Streak Heading */}
+                  <h2 className="text-white text-5xl font-bold text-center mb-6 leading-tight">
+                    Streak Increased
+                  </h2>
 
-                {/* Fire Icon and Days */}
-                <div className="flex items-center justify-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-[#FF8C42] flex items-center justify-center">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                      <path d="M12 2C12 2 7 6 7 12c0 2.76 2.24 5 5 5s5-2.24 5-5c0-6-5-10-5-10z" fill="#FFD60A" stroke="#FF4D00" strokeWidth="1.5"/>
-                      <path d="M12 8s-2 2-2 4c0 1.1.9 2 2 2s2-.9 2-2c0-2-2-4-2-4z" fill="#FF6B00"/>
-                    </svg>
+                  {/* Fire Icon and Days */}
+                  <div className="flex items-center justify-center gap-4">
+                    <div className="w-16 h-16 rounded-full bg-[#FF8C42] flex items-center justify-center">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2C12 2 7 6 7 12c0 2.76 2.24 5 5 5s5-2.24 5-5c0-6-5-10-5-10z" fill="#FFD60A" stroke="#FF4D00" strokeWidth="1.5"/>
+                        <path d="M12 8s-2 2-2 4c0 1.1.9 2 2 2s2-.9 2-2c0-2-2-4-2-4z" fill="#FF6B00"/>
+                      </svg>
+                    </div>
+                    <span className="text-white text-4xl font-bold">
+                      {recycleData?.streak || 0} {(recycleData?.streak || 0) === 1 ? 'Day' : 'Days'}
+                    </span>
                   </div>
-                  <span className="text-white text-4xl font-bold">6 Days</span>
                 </div>
-              </div>
-              </div>
+                </div>
+              )}
 
               {/* Card 4: Summary & Leaderboard */}
               <div className="w-full flex-shrink-0">
@@ -561,7 +572,7 @@ export default function RecycleSuccessPage() {
                           </div>
                           <span className="text-white font-medium text-lg">CO2 Reduced</span>
                         </div>
-                        <span className="text-emerald-400 font-semibold text-lg">{totalCO2Kg.toFixed(2)}/{nextLevelCO2Kg}</span>
+                        <span className="text-emerald-400 font-semibold text-lg">{totalCO2Kg.toFixed(2)}/{nextLevelCO2Kg.toFixed(2)}kg</span>
                       </div>
                       <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
                         <div

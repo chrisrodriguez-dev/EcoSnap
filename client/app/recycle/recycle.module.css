@@ -138,7 +138,7 @@
   letter-spacing: 0.08em;
   font-weight: 600;
   background: var(--accent-start);
-  box-shadow: 0 20px 40px rgba(49, 208, 99, 0.25);
+  box-shadow: 0 8px 24px rgba(94, 241, 111, 0.35);
   color: #051205;
   cursor: pointer;
 }

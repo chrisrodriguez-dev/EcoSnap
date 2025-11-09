@@ -100,6 +100,8 @@ function VerifyContent() {
         throw new Error('Failed to confirm recycle');
       }
       const result = await response.json();
+      console.log('Recycle confirmation result:', result);
+      console.log('Streak value:', result.streak);
 
       setIsClosing(true);
       setTimeout(() => {

@@ -12,12 +12,31 @@ import { proxy } from '../calls-config';
 const API_BASE = proxy;
 const USERS_ENDPOINT = `${API_BASE}/api/users`;
 
+type UserData = {
+  _id: string;
+  name: string;
+  username: string;
+  points: number;
+  itemsRecycled: number;
+  co2KgReduced: number;
+  level: number;
+  nextLevelAt: {
+    points: number;
+    items: number;
+    co2Kg: number;
+  };
+  profilePicture?: string;
+  streak?: number;
+};
+
 export default function DashboardPage() {
   const router = useRouter();
   const { logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isLoadingUser, setIsLoadingUser] = useState(true);
+  const [currentUser, setCurrentUser] = useState<UserData | null>(null);
   const [leaderboard, setLeaderboard] = useState<Array<{
     _id: string;
     name: string;
@@ -93,39 +112,40 @@ export default function DashboardPage() {
 
     const loadCurrentUser = async () => {
       try {
+        setIsLoadingUser(true);
         const response = await fetch(`${USERS_ENDPOINT}/user?userId=${userId}`);
         if (!response.ok) {
           throw new Error('Failed to fetch current user');
         }
         const data = await response.json();
         const user = data.user;
-        const today = new Date();
-        const weekdayName = today.toLocaleDateString(undefined, {
-          weekday: 'long',
-        });
-        console.log('Today is', weekdayName);
-        const totalStreak = user?.streak || 0;
-        console.log('Current streak total:', totalStreak);
-        const streakDays: string[] = [];
-        for (let i = totalStreak - 1; i >= 0; i--) {
-          const day = new Date(today);
-          day.setDate(day.getDate() - i);
-          streakDays.push(
-            day.toLocaleDateString(undefined, { weekday: 'long' })
-          );
-        }
-        if (streakDays.length > 0) {
-          console.log('Current streak days this week:', streakDays);
-        } else {
-          console.log('No active streak days this week.');
-        }
+
+        // Store user data in state
+        setCurrentUser(user);
+
+        // Debug logging for streak
+        console.log('User data loaded:', user);
+        console.log('Current streak:', user?.streak || 0);
       } catch (error) {
         console.error('Current user fetch error:', error);
+      } finally {
+        setIsLoadingUser(false);
       }
     };
 
     loadCurrentUser();
   }, []);
+
+  // Calculate progress percentages
+  const pointsProgress = currentUser
+    ? Math.min(((currentUser.points / currentUser.nextLevelAt.points) * 100), 100)
+    : 0;
+  const itemsProgress = currentUser
+    ? Math.min(((currentUser.itemsRecycled / currentUser.nextLevelAt.items) * 100), 100)
+    : 0;
+  const co2Progress = currentUser
+    ? Math.min(((currentUser.co2KgReduced / currentUser.nextLevelAt.co2Kg) * 100), 100)
+    : 0;
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -166,7 +186,9 @@ export default function DashboardPage() {
       <div className={styles.appWrapper}>
           <div className={styles.topBar}>
             <div className={styles.greeting}>
-              <h1 className={styles.dashboardHeader}>Hi, Jake!</h1>
+              <h1 className={styles.dashboardHeader}>
+                Hi, {isLoadingUser ? 'Loading...' : (currentUser?.name || 'User')}!
+              </h1>
               {logoutError && <p className={styles.logoutError}>{logoutError}</p>}
             </div>
             <button
@@ -213,11 +235,17 @@ export default function DashboardPage() {
           {/* Points Card */}
           <div className={styles.pointsCard}>
               <div className={styles.pointsCardLeft}>
-                  <p className={styles.levelStatus}>Level 5 Recycler</p>
-                  <h1 className={styles.pointsValue}>250 Points</h1>
+                  <p className={styles.levelStatus}>Level {currentUser?.level || 1} Recycler</p>
+                  <h1 className={styles.pointsValue}>{currentUser?.points || 0} Points</h1>
               </div>
               <div className={styles.pointsCardRight}>
-                  <Image src="/pfp.jpg" alt="Profile" width={70} height={70} priority />
+                  <Image
+                    src={currentUser?.profilePicture || "/pfp.jpg"}
+                    alt="Profile"
+                    width={70}
+                    height={70}
+                    priority
+                  />
               </div>
           </div>
 
@@ -262,10 +290,12 @@ export default function DashboardPage() {
                                   </div>
                                   <span className={styles.progressLabel}>Points</span>
                               </div>
-                              <span className={styles.progressValue}>100/100</span>
+                              <span className={styles.progressValue}>
+                                {currentUser?.points || 0}/{currentUser?.nextLevelAt.points || 0}
+                              </span>
                           </div>
                           <div className={styles.progressBar}>
-                              <div className={styles.progressFill} style={{width: '100%'}}></div>
+                              <div className={styles.progressFill} style={{width: `${pointsProgress}%`}}></div>
                           </div>
                       </div>
 
@@ -280,10 +310,12 @@ export default function DashboardPage() {
                                   </div>
                                   <span className={styles.progressLabel}>Items Recycled</span>
                               </div>
-                              <span className={styles.progressValue}>50/100</span>
+                              <span className={styles.progressValue}>
+                                {currentUser?.itemsRecycled || 0}/{currentUser?.nextLevelAt.items || 0}
+                              </span>
                           </div>
                           <div className={styles.progressBar}>
-                              <div className={styles.progressFill} style={{width: '50%'}}></div>
+                              <div className={styles.progressFill} style={{width: `${itemsProgress}%`}}></div>
                           </div>
                       </div>
 
@@ -298,10 +330,12 @@ export default function DashboardPage() {
                                   </div>
                                   <span className={styles.progressLabel}>CO2 Reduced</span>
                               </div>
-                              <span className={styles.progressValue}>100</span>
+                              <span className={styles.progressValue}>
+                                {currentUser?.co2KgReduced.toFixed(2) || '0.00'}/{currentUser?.nextLevelAt.co2Kg.toFixed(2) || '0.00'} kg
+                              </span>
                           </div>
                           <div className={styles.progressBar}>
-                              <div className={styles.progressFill} style={{width: '100%'}}></div>
+                              <div className={styles.progressFill} style={{width: `${co2Progress}%`}}></div>
                           </div>
                       </div>
                   </div>
