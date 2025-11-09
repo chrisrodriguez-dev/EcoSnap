@@ -5,6 +5,7 @@ const multer = require("multer");
 const mongoose = require("mongoose");
 const { v2: cloudinary } = require("cloudinary");
 const { classifyImage } = require("../services/geminiClassifier");
+const { getLevelStats } = require("../services/leveling");
 const User = require("../models/User");
 const Recycle = require("../models/Recycle");
 
@@ -109,21 +110,87 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
       points,
     } = classification;
 
+    const aiMeta = details?.meta || {};
+    const aiMetrics = aiMeta.metrics || details?.metrics || {};
+    const aiQuantity = aiMeta.quantity ?? details?.quantity;
+    const inferredQuantity =
+      Number.isFinite(Number(quantity)) && Number(quantity) > 0
+        ? Number(quantity)
+        : Number(aiQuantity) || 1;
+
     const recycleDoc = await Recycle.create({
       user: user._id,
       materialType: materialType || "unknown",
-      quantity: Number.isFinite(Number(quantity)) ? Number(quantity) : 1,
+      recyclable,
+      impactSummary: summary,
+      preparation: preprocessingTip,
+      quantity: inferredQuantity,
       pointsAwarded: points,
-      dropOffLocation: dropOffLocation || location || "",
+      dropOffLocation: dropOffLocation || "",
+      recommendedLocation: location || "",
       notes:
-        notes || details?.meta?.recyclabilityImpact || details?.recyclabilityImpact || summary,
+        notes ||
+        details?.meta?.recyclabilityImpact ||
+        details?.recyclabilityImpact ||
+        summary,
       photos: uploadResult?.secure_url ? [uploadResult.secure_url] : [],
+      meta: {
+        impactLevel: aiMeta.impactLevel || details?.impactLevel || null,
+        size: aiMeta.size || details?.size || null,
+        quantity: Number(aiMeta.quantity ?? details?.quantity ?? inferredQuantity) || 1,
+        metrics: {
+          treesSaved:
+            aiMetrics.treesSaved ??
+            aiMetrics.trees_saved ??
+            details?.treesSaved ??
+            null,
+          energyHours:
+            aiMetrics.energyHours ??
+            aiMetrics.energy_hours ??
+            details?.energyHours ??
+            null,
+          co2KgReduced:
+            aiMetrics.co2KgReduced ??
+            aiMetrics.co2kg ??
+            aiMetrics.co2 ??
+            details?.co2KgReduced ??
+            null,
+          co2GramsReduced:
+            aiMetrics.co2GramsReduced ??
+            aiMetrics.co2grams ??
+            aiMetrics.co2Grams ??
+            (typeof aiMetrics.co2KgReduced === "number"
+              ? aiMetrics.co2KgReduced * 1000
+              : typeof details?.co2KgReduced === "number"
+              ? details.co2KgReduced * 1000
+              : null),
+        },
+      },
+      aiResponse: classification,
+      cloudinary: {
+        assetId: uploadResult?.asset_id || null,
+        publicId: uploadResult?.public_id || null,
+        secureUrl: uploadResult?.secure_url || null,
+      },
       recycledAt: new Date(),
     });
 
     user.recycles.push(recycleDoc._id);
-    user.points = (user.points || 0) + points;
+    const updatedPoints = (user.points || 0) + points;
+    const { level: newLevel, nextLevelAt, currentLevelFloor } = getLevelStats(
+      updatedPoints
+    );
+
+    user.points = updatedPoints;
+    user.level = newLevel;
+    user.nextLevelAt = nextLevelAt;
     await user.save();
+    const levelProgress = {
+      level: newLevel,
+      points: updatedPoints,
+      nextLevelAt,
+      currentLevelFloor,
+    };
 
     res.json({
       summary,
@@ -131,6 +198,7 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
       location,
       recyclable,
       points,
+      levelProgress,
       details,
       imageUrl: uploadResult?.secure_url,
       assetId: uploadResult?.asset_id,

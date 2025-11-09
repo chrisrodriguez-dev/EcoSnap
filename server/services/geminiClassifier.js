@@ -19,7 +19,7 @@ const PROMPT = `You are an expert recycling assistant. Analyze the photo and res
     "metrics": {
       "treesSaved": <number or null>,
       "energyHours": <number or null>,
-      "co2KgReduced": <number or null>
+      "co2GramsReduced": <number or null>
     }
   }
 }
@@ -29,6 +29,7 @@ Guidelines:
 - impactLevel reflects the environmental benefit (low/medium/high).
 - preparation must name the exact prep steps or state that none are needed.
 - If you lack reliable data for a metric, set it to null but still produce a numeric comparison in the impact sentence using the closest estimate.
+- Always return both kilograms and grams for CO₂ (e.g., 0.12 kg and 120 g).
 - Respond with JSON only (no prose, no markdown fences).`;
 
 const IMPACT_BASE_POINTS = {
