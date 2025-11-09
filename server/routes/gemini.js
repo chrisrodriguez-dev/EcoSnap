@@ -117,6 +117,14 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
       Number.isFinite(Number(quantity)) && Number(quantity) > 0
         ? Number(quantity)
         : Number(aiQuantity) || 1;
+    const co2KgDelta =
+      typeof aiMetrics.co2KgReduced === "number"
+        ? aiMetrics.co2KgReduced
+        : typeof aiMetrics.co2GramsReduced === "number"
+        ? aiMetrics.co2GramsReduced / 1000
+        : typeof details?.co2KgReduced === "number"
+        ? details.co2KgReduced
+        : 0;
 
     const recycleDoc = await Recycle.create({
       user: user._id,
@@ -177,17 +185,27 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
 
     user.recycles.push(recycleDoc._id);
     const updatedPoints = (user.points || 0) + points;
-    const { level: newLevel, nextLevelAt, currentLevelFloor } = getLevelStats(
-      updatedPoints
-    );
+    const updatedItems = (user.itemsRecycled || 0) + inferredQuantity;
+    const updatedCo2 = (user.co2KgReduced || 0) + co2KgDelta;
+    const { level: newLevel, nextLevelAt, currentLevelFloor } = getLevelStats({
+      points: updatedPoints,
+      items: updatedItems,
+      co2Kg: updatedCo2,
+    });
 
     user.points = updatedPoints;
+    user.itemsRecycled = updatedItems;
+    user.co2KgReduced = updatedCo2;
     user.level = newLevel;
     user.nextLevelAt = nextLevelAt;
     await user.save();
     const levelProgress = {
       level: newLevel,
-      points: updatedPoints,
+      totals: {
+        points: updatedPoints,
+        items: updatedItems,
+        co2Kg: updatedCo2,
+      },
       nextLevelAt,
       currentLevelFloor,
     };

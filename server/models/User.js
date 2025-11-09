@@ -34,15 +34,25 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    itemsRecycled: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    co2KgReduced: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     level: {
       type: Number,
       default: 1,
       min: 1,
     },
     nextLevelAt: {
-      type: Number,
-      default: 600,
-      min: 0,
+      points: { type: Number, default: 600, min: 0 },
+      items: { type: Number, default: 5, min: 0 },
+      co2Kg: { type: Number, default: 0.8, min: 0 },
     },
     profilePicture: {
       type: String,
