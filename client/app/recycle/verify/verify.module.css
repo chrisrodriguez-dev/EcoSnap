@@ -1,0 +1,228 @@
+.screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #050505;
+  padding: 20px;
+}
+
+.fadeContainer {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  transition: opacity 0.4s ease;
+}
+
+.fadeOut {
+  opacity: 0;
+}
+
+.device {
+  width: min(420px, 90vw);
+  background: #050505;
+  border-radius: 48px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+.topBar {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.backButton {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.backButton:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1;
+}
+
+.itemName {
+  color: #ffffff;
+  font-size: 2rem;
+  font-weight: 700;
+  text-align: center;
+  margin: 20px 0;
+  line-height: 1.2;
+}
+
+.infoCard {
+  background: #1B1C1A;
+  border-radius: 32px;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.iconCircle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #FF8C42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iconCircle svg {
+  width: 32px;
+  height: 32px;
+}
+
+.sectionTitle {
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sectionText {
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: 0;
+  padding-left: 72px;
+}
+
+.recycleButton {
+  width: 100%;
+  height: 66px;
+  border-radius: 999px;
+  border: none;
+  background: #5EF16F;
+  color: #051205;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-top: auto;
+}
+
+.recycleButton:hover {
+  background: #4DE05F;
+}
+
+/* Non-recyclable styles */
+.notRecyclableContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  flex: 1;
+  padding: 40px 0;
+}
+
+.notRecyclableIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.redCircle {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: #FF6B6B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.redCircle svg {
+  width: 60px;
+  height: 60px;
+}
+
+.notRecyclableText {
+  color: #ffffff;
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.closeButton {
+  width: 100%;
+  height: 66px;
+  border-radius: 999px;
+  border: none;
+  background: #5EF16F;
+  color: #051205;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-top: auto;
+}
+
+.closeButton:hover {
+  background: #4DE05F;
+}
+
+@media (max-width: 480px) {
+  .itemName {
+    font-size: 1.5rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.1rem;
+  }
+
+  .sectionText {
+    font-size: 0.95rem;
+    padding-left: 0;
+  }
+
+  .iconCircle {
+    width: 48px;
+    height: 48px;
+  }
+
+  .iconCircle svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .redCircle {
+    width: 120px;
+    height: 120px;
+  }
+}
