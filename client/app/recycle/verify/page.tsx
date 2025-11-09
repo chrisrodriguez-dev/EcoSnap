@@ -38,8 +38,18 @@ export default function VerifyPage() {
   const handleRecycled = () => {
     if (isClosing) return;
     setIsClosing(true);
+
+    // Retrieve full recycle data from sessionStorage
+    const recycleDataStr = sessionStorage.getItem('recycleData');
+
     setTimeout(() => {
-      router.push('/recycle/success');
+      if (recycleDataStr) {
+        // Pass the recycle data to success page via URL
+        router.push(`/recycle/success?data=${encodeURIComponent(recycleDataStr)}`);
+      } else {
+        // Fallback if no data found
+        router.push('/recycle/success');
+      }
     }, 400);
   };
 

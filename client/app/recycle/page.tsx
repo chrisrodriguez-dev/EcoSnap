@@ -190,6 +190,9 @@ export default function CameraPage() {
       const data = await response.json();
       console.log(data);
 
+      // Store full recycle data in sessionStorage for use in success page
+      sessionStorage.setItem('recycleData', JSON.stringify(data));
+
       // Navigate to verification page with the analysis data
       const verificationData = {
         itemName: data.details?.itemName || 'Unknown Item',
