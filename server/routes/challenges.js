@@ -170,4 +170,19 @@ router.get('/active', async (req, res) => {
   }
 });
 
+router.get('/universal/exists', async (_req, res) => {
+  try {
+    const now = new Date();
+    await Challenge.deleteMany({ type: 'universal', expiresAt: { $lte: now } });
+    const exists = await Challenge.exists({
+      type: 'universal',
+      expiresAt: { $gt: now },
+    });
+    return res.json({ exists: Boolean(exists) });
+  } catch (error) {
+    console.error('Check universal challenge failed:', error);
+    return res.status(500).json({ message: 'Unable to check universal challenges.' });
+  }
+});
+
 module.exports = router;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import styles from './dashboard.module.css';
@@ -75,6 +75,7 @@ export default function DashboardPage() {
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState<ChallengeInfo | null>(null);
   const [challengeSeconds, setChallengeSeconds] = useState<number | null>(null);
+  const [hasCommunityChallenge, setHasCommunityChallenge] = useState<boolean | null>(null);
 
   const [eventsData, setEventsData] = useState<Array<{
     _id: string;
@@ -88,6 +89,19 @@ export default function DashboardPage() {
   const seconds = challengeSeconds !== null ? challengeSeconds % 60 : 0;
   const minutesDigits = minutes.toString().padStart(2, '0').split('');
   const secondsDigits = seconds.toString().padStart(2, '0').split('');
+
+  const refreshCommunityChallengeStatus = useCallback(async () => {
+    try {
+      const response = await fetch(`${proxy}/api/challenges/universal/exists`);
+      if (!response.ok) {
+        throw new Error('Failed to check community challenges');
+      }
+      const data = await response.json();
+      setHasCommunityChallenge(Boolean(data.exists));
+    } catch (error) {
+      console.error('Community challenge status error:', error);
+    }
+  }, []);
 
   useEffect(() => {
     const loadLeaderboards = async () => {
@@ -135,7 +149,11 @@ export default function DashboardPage() {
       loadLeaderboards();
       loadThons();
     });
-  }, []);
+
+    refreshCommunityChallengeStatus();
+    const interval = setInterval(refreshCommunityChallengeStatus, 60_000);
+    return () => clearInterval(interval);
+  }, [refreshCommunityChallengeStatus]);
 
   useEffect(() => {
     const userId = getUserId();
@@ -315,6 +333,8 @@ export default function DashboardPage() {
         throw new Error('Failed to create challenge');
       }
       alert('Universal challenge created!');
+      setHasCommunityChallenge(true);
+      refreshCommunityChallengeStatus();
     } catch (error) {
       console.error('Create challenge error:', error);
       alert('Unable to create challenge right now.');
@@ -622,13 +642,15 @@ export default function DashboardPage() {
             currentUserId={currentUser?._id || ''}
           />
 
-          <button
-            type="button"
-            className={styles.devChallengeButton}
-            onClick={handleCreateChallenge}
-          >
-            Create Universal Challenge
-          </button>
+          {hasCommunityChallenge === false && (
+            <button
+              type="button"
+              className={styles.devChallengeButton}
+              onClick={handleCreateChallenge}
+            >
+              Create Universal Challenge
+            </button>
+          )}
 
           {/* Recycle Button */}
           <button
