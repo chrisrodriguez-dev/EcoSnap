@@ -19,7 +19,7 @@ export default function RecycleSuccessPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-x-hidden">
 
         {/* Animated Confetti Background */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -347,7 +347,7 @@ export default function RecycleSuccessPage() {
           </div>
 
           {/* Success Text */}
-          <h1 className="text-white text-3xl font-bold text-center">
+          <h1 className="text-white text-3xl font-bold text-center leading-tight">
             Recycle Successful
           </h1>
 
@@ -358,10 +358,10 @@ export default function RecycleSuccessPage() {
               style={{ transform: `translateX(-${step * 100}%)` }}
             >
               {/* Card 1: Points */}
-              <div className="w-full flex-shrink-0">
+              <div className="w-full flex-shrink-0 mb-20">
                 <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
                 {/* Points Earned */}
-                <h2 className="text-white text-5xl font-bold text-center mb-6">
+                <h2 className="text-white text-5xl font-bold text-center mb-6 leading-tight">
                   +25 Points
                 </h2>
 
@@ -394,7 +394,7 @@ export default function RecycleSuccessPage() {
               <div className="w-full flex-shrink-0">
                 <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
                 {/* CO2 Amount */}
-                <h2 className="text-white text-5xl font-bold text-center mb-6">
+                <h2 className="text-white text-5xl font-bold text-center mb-6 leading-tight">
                   83g CO₂ Reduced
                 </h2>
 
@@ -427,7 +427,7 @@ export default function RecycleSuccessPage() {
               <div className="w-full flex-shrink-0">
                 <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
                 {/* Streak Heading */}
-                <h2 className="text-white text-5xl font-bold text-center mb-6">
+                <h2 className="text-white text-5xl font-bold text-center mb-6 leading-tight">
                   Streak Increased
                 </h2>
 
@@ -446,11 +446,11 @@ export default function RecycleSuccessPage() {
 
               {/* Card 4: Summary & Leaderboard */}
               <div className="w-full flex-shrink-0">
-                <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800 max-h-[500px] overflow-y-auto pb-20">
+                <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800" style={{marginBottom: '100px'}}>
                   {/* Summary Section */}
                   <h2 className="text-white text-3xl font-bold mb-6">Summary</h2>
 
-                  <div className="space-y-5 mb-8">
+                  <div className="space-y-5 mb-8" >
                     {/* Points Summary */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">

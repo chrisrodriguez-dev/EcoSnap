@@ -126,6 +126,94 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
         ? details.co2KgReduced
         : 0;
 
+    const defaultNotes =
+      notes ||
+      details?.meta?.recyclabilityImpact ||
+      details?.recyclabilityImpact ||
+      summary;
+
+    res.json({
+      summary,
+      preprocessingTip,
+      location,
+      recyclable,
+      points,
+      details,
+      imageUrl: uploadResult?.secure_url,
+      assetId: uploadResult?.asset_id,
+      materialType: materialType || "unknown",
+      quantity: inferredQuantity,
+      dropOffLocation: dropOffLocation || "",
+      notes: defaultNotes,
+      co2KgDelta,
+      aiResponse: classification,
+    });
+  } catch (error) {
+    console.error("Gemini classification failed:", error);
+    res.status(502).json({
+      error: "Unable to classify image at this time.",
+      details:
+        process.env.NODE_ENV === "development" ? error.message : undefined,
+    });
+  }
+});
+
+router.post("/recycle/confirm", async (req, res) => {
+  const {
+    userId,
+    materialType,
+    quantity,
+    dropOffLocation,
+    notes,
+    imageUrl,
+    points,
+    summary,
+    location,
+    recyclable,
+    details,
+    co2KgDelta,
+    preprocessingTip,
+    aiResponse,
+  } = req.body || {};
+
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+    return res
+      .status(400)
+      .json({ error: "A valid userId is required to confirm recycle." });
+  }
+
+  try {
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    const aiMeta = details?.meta || {};
+    const aiMetrics = aiMeta.metrics || details?.metrics || {};
+    const aiQuantity = aiMeta.quantity ?? details?.quantity;
+    const inferredQuantity =
+      Number.isFinite(Number(quantity)) && Number(quantity) > 0
+        ? Number(quantity)
+        : Number(aiQuantity) || 1;
+    const sanitizedPoints = Number.isFinite(Number(points))
+      ? Number(points)
+      : 0;
+    const sanitizedCo2 =
+      typeof co2KgDelta === "number"
+        ? co2KgDelta
+        : typeof aiMetrics.co2KgReduced === "number"
+        ? aiMetrics.co2KgReduced
+        : typeof aiMetrics.co2GramsReduced === "number"
+        ? aiMetrics.co2GramsReduced / 1000
+        : typeof details?.co2KgReduced === "number"
+        ? details.co2KgReduced
+        : 0;
+    const fallbackNotes =
+      notes ||
+      details?.meta?.recyclabilityImpact ||
+      details?.recyclabilityImpact ||
+      summary;
+
     const recycleDoc = await Recycle.create({
       user: user._id,
       materialType: materialType || "unknown",
@@ -133,19 +221,16 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
       impactSummary: summary,
       preparation: preprocessingTip,
       quantity: inferredQuantity,
-      pointsAwarded: points,
+      pointsAwarded: sanitizedPoints,
       dropOffLocation: dropOffLocation || "",
       recommendedLocation: location || "",
-      notes:
-        notes ||
-        details?.meta?.recyclabilityImpact ||
-        details?.recyclabilityImpact ||
-        summary,
-      photos: uploadResult?.secure_url ? [uploadResult.secure_url] : [],
+      notes: fallbackNotes,
+      photos: imageUrl ? [imageUrl] : [],
       meta: {
         impactLevel: aiMeta.impactLevel || details?.impactLevel || null,
         size: aiMeta.size || details?.size || null,
-        quantity: Number(aiMeta.quantity ?? details?.quantity ?? inferredQuantity) || 1,
+        quantity:
+          Number(aiMeta.quantity ?? details?.quantity ?? inferredQuantity) || 1,
         metrics: {
           treesSaved:
             aiMetrics.treesSaved ??
@@ -174,19 +259,19 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
               : null),
         },
       },
-      aiResponse: classification,
+      aiResponse: aiResponse || details || null,
       cloudinary: {
-        assetId: uploadResult?.asset_id || null,
-        publicId: uploadResult?.public_id || null,
-        secureUrl: uploadResult?.secure_url || null,
+        assetId: null,
+        publicId: null,
+        secureUrl: imageUrl || null,
       },
       recycledAt: new Date(),
     });
 
     user.recycles.push(recycleDoc._id);
-    const updatedPoints = (user.points || 0) + points;
+    const updatedPoints = (user.points || 0) + sanitizedPoints;
     const updatedItems = (user.itemsRecycled || 0) + inferredQuantity;
-    const updatedCo2 = (user.co2KgReduced || 0) + co2KgDelta;
+    const updatedCo2 = (user.co2KgReduced || 0) + sanitizedCo2;
     const { level: newLevel, nextLevelAt, currentLevelFloor } = getLevelStats({
       points: updatedPoints,
       items: updatedItems,
@@ -198,34 +283,50 @@ router.post("/recycle-check", upload.single("photo"), async (req, res) => {
     user.co2KgReduced = updatedCo2;
     user.level = newLevel;
     user.nextLevelAt = nextLevelAt;
+
+    const today = new Date();
+    const todayKey = today.toISOString().split("T")[0];
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const yesterdayKey = yesterday.toISOString().split("T")[0];
+    const streakDates = Array.isArray(user.streakDates)
+      ? [...user.streakDates]
+      : [];
+    let streak = user.streak || 0;
+
+    if (!streakDates.includes(todayKey)) {
+      if (streakDates.includes(yesterdayKey)) {
+        streak += 1;
+      } else {
+        streak = 1;
+      }
+      streakDates.push(todayKey);
+    }
+
+    user.streak = streak;
+    user.streakDates = streakDates;
+
     await user.save();
-    const levelProgress = {
-      level: newLevel,
-      totals: {
-        points: updatedPoints,
-        items: updatedItems,
-        co2Kg: updatedCo2,
-      },
-      nextLevelAt,
-      currentLevelFloor,
-    };
 
     res.json({
-      summary,
-      preprocessingTip,
-      location,
-      recyclable,
-      points,
-      levelProgress,
-      details,
-      imageUrl: uploadResult?.secure_url,
-      assetId: uploadResult?.asset_id,
       recycleId: recycleDoc._id,
+      points: sanitizedPoints,
+      streak,
+      levelProgress: {
+        level: newLevel,
+        totals: {
+          points: updatedPoints,
+          items: updatedItems,
+          co2Kg: updatedCo2,
+        },
+        nextLevelAt,
+        currentLevelFloor,
+      },
     });
   } catch (error) {
-    console.error("Gemini classification failed:", error);
-    res.status(502).json({
-      error: "Unable to classify image at this time.",
+    console.error("Recycle confirmation failed:", error);
+    res.status(500).json({
+      error: "Unable to confirm recycle.",
       details:
         process.env.NODE_ENV === "development" ? error.message : undefined,
     });

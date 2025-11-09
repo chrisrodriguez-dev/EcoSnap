@@ -1,8 +1,10 @@
 "use client";
 
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
-import { useEffect, useState } from 'react';
+import { proxy } from '@/app/calls-config';
+import { getUserId } from '@/lib/auth/utils';
 import styles from './verify.module.css';
 
 type VerificationData = {
@@ -12,35 +14,97 @@ type VerificationData = {
   location?: string;
   impact?: string;
   points?: number;
+  summary?: string;
+  details?: Record<string, unknown>;
+  imageUrl?: string;
+  dropOffLocation?: string;
+  materialType?: string;
+  quantity?: number;
+  notes?: string;
+  co2KgDelta?: number;
+  preprocessingTip?: string;
 };
 
 export default function VerifyPage() {
+  return (
+    <Suspense fallback={null}>
+      <VerifyContent />
+    </Suspense>
+  );
+}
+
+function VerifyContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [data, setData] = useState<VerificationData | null>(null);
   const [isClosing, setIsClosing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const data: VerificationData | null = useMemo(() => {
+    const dataParam = searchParams.get('data');
+    if (!dataParam) {
+      return null;
+    }
+    try {
+      return JSON.parse(decodeURIComponent(dataParam));
+    } catch (error) {
+      console.error('Failed to parse verification data:', error);
+      return null;
+    }
+  }, [searchParams]);
 
   useEffect(() => {
-    const dataParam = searchParams.get('data');
-    if (dataParam) {
-      try {
-        const parsedData = JSON.parse(decodeURIComponent(dataParam));
-        setData(parsedData);
-      } catch (error) {
-        console.error('Failed to parse verification data:', error);
-        router.push('/recycle');
-      }
-    } else {
+    if (!data) {
       router.push('/recycle');
     }
-  }, [searchParams, router]);
+  }, [data, router]);
 
-  const handleRecycled = () => {
-    if (isClosing) return;
-    setIsClosing(true);
-    setTimeout(() => {
-      router.push('/recycle/success');
-    }, 400);
+  const handleRecycled = async () => {
+    if (isClosing || isSubmitting || !data) return;
+
+    const userId = getUserId();
+    if (!userId) {
+      router.push('/auth');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${proxy}/api/recycle/confirm`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId,
+          materialType: data.materialType,
+          quantity: data.quantity,
+          dropOffLocation: data.dropOffLocation,
+          notes: data.notes,
+          imageUrl: data.imageUrl,
+          points: data.points,
+          summary: data.summary || data.impact,
+          location: data.location,
+          recyclable: data.recyclable,
+          details: data.details,
+          co2KgDelta: data.co2KgDelta,
+          preprocessingTip: data.preprocessingTip,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to confirm recycle');
+      }
+
+      setIsClosing(true);
+      setTimeout(() => {
+        router.push('/recycle/success');
+      }, 400);
+    } catch (error) {
+      console.error('Recycle confirmation failed:', error);
+      setIsSubmitting(false);
+      setIsClosing(false);
+      alert('Unable to confirm recycle. Please try again.');
+    }
   };
 
   const handleClose = () => {
@@ -123,8 +187,9 @@ export default function VerifyPage() {
                     type="button"
                     className={styles.recycleButton}
                     onClick={handleRecycled}
+                    disabled={isSubmitting}
                   >
-                    I RECYCLED IT
+                    {isSubmitting ? 'Processing…' : 'I RECYCLED IT'}
                   </button>
                 </>
               ) : (

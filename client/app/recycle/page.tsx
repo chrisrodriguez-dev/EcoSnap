@@ -197,7 +197,16 @@ export default function CameraPage() {
         preparation: data.preprocessingTip || data.details?.preparation,
         location: data.location || data.details?.location,
         impact: data.summary || data.details?.impact,
-        points: data.points
+        points: data.points,
+        summary: data.summary,
+        details: data.details,
+        imageUrl: data.imageUrl,
+        dropOffLocation: data.dropOffLocation,
+        materialType: data.materialType,
+        quantity: data.quantity,
+        notes: data.notes,
+        co2KgDelta: data.co2KgDelta,
+        preprocessingTip: data.preprocessingTip,
       };
 
       router.push(`/recycle/verify?data=${encodeURIComponent(JSON.stringify(verificationData))}`);
@@ -328,18 +337,18 @@ export default function CameraPage() {
                 <>
                   {analysisJson.recyclable && (
                     <p>
-                      <strong>Recyclable:</strong> {analysisJson.recyclable}
+                      <strong>Recyclable:</strong> {formatValue(analysisJson.recyclable)}
                     </p>
                   )}
                   {analysisJson.impact && (
                     <p>
-                      <strong>Impact:</strong> {analysisJson.impact}
+                      <strong>Impact:</strong> {formatValue(analysisJson.impact)}
                     </p>
                   )}
-                  {(!analysisJson.recyclable || !analysisJson.impact) && <pre>{analysis}</pre>}
+                  {(!analysisJson.recyclable || !analysisJson.impact) && <pre>{analysis ?? ''}</pre>}
                 </>
               ) : (
-                <pre>{analysis}</pre>
+                <pre>{analysis ?? ''}</pre>
               )}
             </div>
           )}
