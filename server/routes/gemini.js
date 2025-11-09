@@ -368,10 +368,12 @@ router.post("/recycle/confirm", async (req, res) => {
 
 const markChallengeCompletion = async (userId) => {
   const now = new Date();
+  const userObjectId = new mongoose.Types.ObjectId(userId);
 
   const universal = await Challenge.findOne({
     type: "universal",
     expiresAt: { $gt: now },
+    completedUsers: { $ne: userObjectId },
   }).sort({ createdAt: 1 });
 
   if (

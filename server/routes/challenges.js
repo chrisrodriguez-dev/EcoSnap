@@ -130,10 +130,12 @@ router.get('/active', async (req, res) => {
   try {
     const now = new Date();
     await Challenge.deleteMany({ expiresAt: { $lte: now } });
+    const userObjectId = new mongoose.Types.ObjectId(userId);
 
     const universal = await Challenge.findOne({
       type: 'universal',
       expiresAt: { $gt: now },
+      completedUsers: { $ne: userObjectId },
     })
       .populate('creator', 'name username')
       .populate('completedUsers', 'name username')
