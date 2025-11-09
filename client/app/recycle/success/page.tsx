@@ -1,13 +1,81 @@
 "use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
+import { proxy } from '@/app/calls-config';
+
+type RecycleData = {
+  points: number;
+  levelProgress: {
+    level: number;
+    totals: {
+      points: number;
+      items: number;
+      co2Kg: number;
+    };
+    nextLevelAt: {
+      points: number;
+      items: number;
+      co2Kg: number;
+    };
+  };
+  details?: {
+    itemName?: string;
+    metrics?: {
+      co2GramsReduced?: number;
+      co2KgReduced?: number;
+    };
+  };
+};
+
+type LeaderboardUser = {
+  _id: string;
+  name: string;
+  username: string;
+  points: number;
+  profilePicture?: string;
+};
 
 export default function RecycleSuccessPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [step, setStep] = useState(0); // 0 = Points, 1 = CO2, 2 = Streak, 3 = Summary & Leaderboard
+  const [recycleData, setRecycleData] = useState<RecycleData | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
+
+  // Fetch recycle data from URL and leaderboard from API
+  useEffect(() => {
+    // Parse recycle data from URL parameter
+    const dataParam = searchParams.get('data');
+    if (dataParam) {
+      try {
+        const parsedData = JSON.parse(decodeURIComponent(dataParam));
+        setRecycleData(parsedData);
+        // Clean up sessionStorage after retrieving data
+        sessionStorage.removeItem('recycleData');
+      } catch (error) {
+        console.error('Failed to parse recycle data:', error);
+      }
+    }
+
+    // Fetch leaderboard data
+    const fetchLeaderboard = async () => {
+      try {
+        const response = await fetch(`${proxy}/api/users/leaderboard`);
+        if (response.ok) {
+          const data = await response.json();
+          // Get top 3 users from the users array
+          setLeaderboard(data.users?.slice(0, 3) || []);
+        }
+      } catch (error) {
+        console.error('Failed to fetch leaderboard:', error);
+      }
+    };
+
+    fetchLeaderboard();
+  }, [searchParams]);
 
   const handleNext = () => {
     if (step < 3) {
@@ -16,6 +84,17 @@ export default function RecycleSuccessPage() {
       router.push('/dashboard');
     }
   };
+
+  // Calculate progress values with fallbacks
+  const pointsEarned = recycleData?.points || 0;
+  const totalPoints = recycleData?.levelProgress?.totals?.points || 0;
+  const nextLevelPoints = recycleData?.levelProgress?.nextLevelAt?.points || 1;
+  const pointsProgress = totalPoints > 0 ? ((totalPoints / nextLevelPoints) * 100).toFixed(2) : 0;
+
+  const co2GramsReduced = recycleData?.details?.metrics?.co2GramsReduced || 0;
+  const totalCO2Kg = recycleData?.levelProgress?.totals?.co2Kg || 0;
+  const nextLevelCO2Kg = recycleData?.levelProgress?.nextLevelAt?.co2Kg || 1;
+  const co2Progress = totalCO2Kg > 0 ? ((totalCO2Kg / nextLevelCO2Kg) * 100).toFixed(2) : 0;
 
   return (
     <ProtectedRoute>
@@ -361,8 +440,8 @@ export default function RecycleSuccessPage() {
               <div className="w-full flex-shrink-0 mb-20">
                 <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
                 {/* Points Earned */}
-                <h2 className="text-white text-5xl font-bold text-center mb-6 leading-tight">
-                  +25 Points
+                <h2 className="text-white text-5xl font-bold text-center mb-6">
+                  +{pointsEarned} Points
                 </h2>
 
                 {/* Progress Section */}
@@ -376,14 +455,14 @@ export default function RecycleSuccessPage() {
                       </div>
                       <span className="text-white font-medium">Points</span>
                     </div>
-                    <span className="text-emerald-400 font-semibold">275/300</span>
+                    <span className="text-emerald-400 font-semibold">{totalPoints}/{nextLevelPoints}</span>
                   </div>
 
                   {/* Progress Bar */}
                   <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-500"
-                      style={{ width: '91.67%' }}
+                      style={{ width: `${pointsProgress}%` }}
                     ></div>
                   </div>
                 </div>
@@ -394,8 +473,8 @@ export default function RecycleSuccessPage() {
               <div className="w-full flex-shrink-0">
                 <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800">
                 {/* CO2 Amount */}
-                <h2 className="text-white text-5xl font-bold text-center mb-6 leading-tight">
-                  83g CO₂ Reduced
+                <h2 className="text-white text-5xl font-bold text-center mb-6">
+                  {co2GramsReduced}g CO₂ Reduced
                 </h2>
 
                 {/* Progress Section */}
@@ -409,14 +488,14 @@ export default function RecycleSuccessPage() {
                       </div>
                       <span className="text-white font-medium">CO2 Reduced</span>
                     </div>
-                    <span className="text-emerald-400 font-semibold">120/400</span>
+                    <span className="text-emerald-400 font-semibold">{totalCO2Kg.toFixed(2)}/{nextLevelCO2Kg}</span>
                   </div>
 
                   {/* Progress Bar */}
                   <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-500"
-                      style={{ width: '30%' }}
+                      style={{ width: `${co2Progress}%` }}
                     ></div>
                   </div>
                 </div>
@@ -462,12 +541,12 @@ export default function RecycleSuccessPage() {
                           </div>
                           <span className="text-white font-medium text-lg">Points</span>
                         </div>
-                        <span className="text-emerald-400 font-semibold text-lg">275/300</span>
+                        <span className="text-emerald-400 font-semibold text-lg">{totalPoints}/{nextLevelPoints}</span>
                       </div>
                       <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full"
-                          style={{ width: '91.67%' }}
+                          style={{ width: `${pointsProgress}%` }}
                         ></div>
                       </div>
                     </div>
@@ -483,12 +562,12 @@ export default function RecycleSuccessPage() {
                           </div>
                           <span className="text-white font-medium text-lg">CO2 Reduced</span>
                         </div>
-                        <span className="text-emerald-400 font-semibold text-lg">120/400</span>
+                        <span className="text-emerald-400 font-semibold text-lg">{totalCO2Kg.toFixed(2)}/{nextLevelCO2Kg}</span>
                       </div>
                       <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full"
-                          style={{ width: '30%' }}
+                          style={{ width: `${co2Progress}%` }}
                         ></div>
                       </div>
                     </div>
@@ -498,44 +577,23 @@ export default function RecycleSuccessPage() {
                   <h2 className="text-white text-3xl font-bold mb-6">Leaderboard</h2>
 
                   <div className="space-y-3">
-                    {/* Leaderboard Entry 1 */}
-                    <div className="flex items-center gap-3">
-                      <Image
-                        src="/pfp.jpg"
-                        alt="Jake Tran"
-                        width={48}
-                        height={48}
-                        className="rounded-full object-cover"
-                      />
-                      <span className="flex-1 text-white font-medium text-base">Jake Tran</span>
-                      <span className="text-white font-semibold text-base">250 Points</span>
-                    </div>
-
-                    {/* Leaderboard Entry 2 */}
-                    <div className="flex items-center gap-3">
-                      <Image
-                        src="/pfp.jpg"
-                        alt="Aayush Mittu"
-                        width={48}
-                        height={48}
-                        className="rounded-full object-cover"
-                      />
-                      <span className="flex-1 text-white font-medium text-base">Aayush Mittu</span>
-                      <span className="text-white font-semibold text-base">125 Points</span>
-                    </div>
-
-                    {/* Leaderboard Entry 3 */}
-                    <div className="flex items-center gap-3">
-                      <Image
-                        src="/pfp.jpg"
-                        alt="John Doe"
-                        width={48}
-                        height={48}
-                        className="rounded-full object-cover"
-                      />
-                      <span className="flex-1 text-white font-medium text-base">John Doe</span>
-                      <span className="text-white font-semibold text-base">15 Points</span>
-                    </div>
+                    {leaderboard.length > 0 ? (
+                      leaderboard.map((user) => (
+                        <div key={user._id} className="flex items-center gap-3">
+                          <Image
+                            src={user.profilePicture || "/pfp.jpg"}
+                            alt={user.name}
+                            width={48}
+                            height={48}
+                            className="rounded-full object-cover"
+                          />
+                          <span className="flex-1 text-white font-medium text-base">{user.name}</span>
+                          <span className="text-white font-semibold text-base">{user.points} Points</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-gray-400 text-center">Loading leaderboard...</div>
+                    )}
                   </div>
                 </div>
               </div>

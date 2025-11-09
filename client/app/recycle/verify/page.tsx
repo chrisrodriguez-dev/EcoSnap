@@ -96,9 +96,19 @@ function VerifyContent() {
       }
 
       setIsClosing(true);
-      setTimeout(() => {
+  
+    // Retrieve full recycle data from sessionStorage
+    const recycleDataStr = sessionStorage.getItem('recycleData');
+
+    setTimeout(() => {
+        if (recycleDataStr) {
+        // Pass the recycle data to success page via URL
+        router.push(`/recycle/success?data=${encodeURIComponent(recycleDataStr)}`);
+      } else {
+        // Fallback if no data found
         router.push('/recycle/success');
-      }, 400);
+        }
+    }, 400);
     } catch (error) {
       console.error('Recycle confirmation failed:', error);
       setIsSubmitting(false);
