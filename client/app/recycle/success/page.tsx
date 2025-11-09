@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { Suspense, useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
@@ -41,6 +41,14 @@ type LeaderboardUser = {
 };
 
 export default function RecycleSuccessPage() {
+  return (
+    <Suspense fallback={null}>
+      <RecycleSuccessContent />
+    </Suspense>
+  );
+}
+
+function RecycleSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [step, setStep] = useState(0); // 0 = Points, 1 = CO2, 2 = Streak (if increased), 3 = Summary & Leaderboard
