@@ -76,32 +76,13 @@ export default function DashboardPage() {
   const [activeChallenge, setActiveChallenge] = useState<ChallengeInfo | null>(null);
   const [challengeSeconds, setChallengeSeconds] = useState<number | null>(null);
 
-  const eventsData = [
-    {
-      id: 'rocky',
-      name: 'Rocky Recycle-A-Thon',
-      meta: '50 participants',
-      ends: '4/1/2026',
-    },
-    {
-      id: 'forbes',
-      name: 'Forbes Recycle-A-Thon',
-      meta: '2 participants',
-      ends: '11/12/2025',
-    },
-    {
-      id: 'yeh',
-      name: 'Yeh Recycle-A-Thon',
-      meta: '49 participants',
-      ends: '11/30/2025',
-    },
-    {
-      id: 'palmer',
-      name: 'Palmer Recycle-A-Thon',
-      meta: '18 participants',
-      ends: '5/15/2026',
-    },
-  ];
+  const [eventsData, setEventsData] = useState<Array<{
+    _id: string;
+    name: string;
+    endDate: string;
+    participants: Array<{ _id: string; name: string; username: string }>;
+    host?: { _id: string; name: string; username: string };
+  }>>([]);
 
   const minutes = challengeSeconds !== null ? Math.floor(challengeSeconds / 60) : 0;
   const seconds = challengeSeconds !== null ? challengeSeconds % 60 : 0;
@@ -129,7 +110,31 @@ export default function DashboardPage() {
       }
     };
 
-    loadLeaderboards();
+    const cleanupExpired = async () => {
+      try {
+        await fetch(`${proxy}/api/thons/expired`, { method: 'DELETE' });
+      } catch (error) {
+        console.error('Failed to clean expired thons:', error);
+      }
+    };
+
+    const loadThons = async () => {
+      try {
+        const response = await fetch(`${proxy}/api/thons`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch recyclathons');
+        }
+        const data = await response.json();
+        setEventsData(Array.isArray(data.thons) ? data.thons : []);
+      } catch (error) {
+        console.error('Recyclathon fetch error:', error);
+      }
+    };
+
+    cleanupExpired().finally(() => {
+      loadLeaderboards();
+      loadThons();
+    });
   }, []);
 
   useEffect(() => {
@@ -571,32 +576,18 @@ export default function DashboardPage() {
           </div>
 
           {/* Recycle-A-Thons */}
-          <div className={styles.eventsSection}>
-            <div className={styles.eventsHeader}>
-              <h2 className={styles.sectionHeader}>Recycle-A-Thons</h2>
-              <button className={styles.addEventButton}>+</button>
-            </div>
-            <div className={styles.eventsList}>
-              {(showAllEvents ? eventsData : eventsData.slice(0, 3)).map((event) => (
-                <div key={event.id} className={styles.eventItem}>
-                  <div>
-                    <p className={styles.eventName}>{event.name}</p>
-                    <p className={styles.eventMeta}>
-                      {event.meta} | Ends {event.ends}
-                    </p>
-                  </div>
-                  <button className={styles.joinButton}>Join</button>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              className={styles.leaderboardToggle}
-              onClick={() => setShowAllEvents((prev) => !prev)}
-            >
-              {showAllEvents ? 'Show Less' : 'View More'}
-            </button>
-          </div>
+          <ThonsSection
+            events={eventsData}
+            showAll={showAllEvents}
+            onToggle={() => setShowAllEvents((prev) => !prev)}
+            onRefresh={() => {
+              fetch(`${proxy}/api/thons`)
+                .then((res) => res.json())
+                .then((data) => setEventsData(Array.isArray(data.thons) ? data.thons : []))
+                .catch((err) => console.error('Recyclathon refresh error:', err));
+            }}
+            currentUserId={currentUser?._id || ''}
+          />
 
           <button
             type="button"
@@ -622,5 +613,200 @@ export default function DashboardPage() {
           {isTransitioning && <div className={styles.fadeOverlay} />}
       </div>
     </ProtectedRoute>
+  );
+}
+
+function ThonsSection({
+  events,
+  showAll,
+  onToggle,
+  onRefresh,
+  currentUserId,
+}: {
+  events: Array<{
+    _id: string;
+    name: string;
+    endDate: string;
+    participants: Array<{ _id: string; name: string; username: string }>;
+    host?: { _id: string; name: string; username: string };
+  }>;
+  showAll: boolean;
+  onToggle: () => void;
+  onRefresh: () => void;
+  currentUserId: string;
+}) {
+  const [isModalOpen, setModalOpen] = useState(false);
+  const [formState, setFormState] = useState({
+    name: '',
+    endDate: '',
+  });
+  const [createError, setCreateError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [joining, setJoining] = useState<string | null>(null);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError('');
+
+    if (!formState.name || !formState.endDate) {
+      setCreateError('Please fill in all fields.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${proxy}/api/thons`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: formState.name,
+          host: currentUserId || getUserId(),
+          endDate: formState.endDate,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to create recyclathon');
+      }
+      setFormState({ name: '', endDate: '' });
+      setModalOpen(false);
+      onRefresh();
+    } catch (error) {
+      console.error('Create recyclathon error:', error);
+      setCreateError('Unable to create recyclathon right now.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleJoin = async (thonId: string) => {
+    if (!currentUserId) return;
+    setJoining(thonId);
+    try {
+      const response = await fetch(`${proxy}/api/thons/${thonId}/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId: currentUserId }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to join recyclathon');
+      }
+      onRefresh();
+    } catch (error) {
+      console.error('Join recyclathon error:', error);
+    } finally {
+      setJoining(null);
+    }
+  };
+
+  const visibleEvents = showAll ? events : events.slice(0, 3);
+
+  return (
+    <div className={styles.eventsSection}>
+      <div className={styles.eventsHeader}>
+        <h2 className={styles.sectionHeader}>Recycle-A-Thons</h2>
+        <button
+          className={styles.addEventButton}
+          onClick={() => setModalOpen(true)}
+        >
+          +
+        </button>
+      </div>
+      <div className={styles.eventsList}>
+        {visibleEvents.map((event) => {
+          const participantCount = event.participants?.length || 0;
+          const isParticipant = event.participants.some(
+            (participant) => participant._id === currentUserId
+          );
+          return (
+            <div key={event._id} className={styles.eventItem}>
+              <div>
+                <p className={styles.eventName}>{event.name}</p>
+                <p className={styles.eventMeta}>
+                  {participantCount} participants | Ends{' '}
+                  {new Date(event.endDate).toLocaleDateString()}
+                </p>
+              </div>
+              <button
+                className={styles.joinButton}
+                onClick={() => handleJoin(event._id)}
+                disabled={isParticipant || joining === event._id}
+                style={
+                  isParticipant
+                    ? { background: '#111', color: '#fff', cursor: 'default' }
+                    : undefined
+                }
+              >
+                {isParticipant ? 'Joined' : 'Join'}
+              </button>
+            </div>
+          );
+        })}
+        {visibleEvents.length === 0 && (
+          <p className={styles.leaderboardEmpty}>No active recyclathons.</p>
+        )}
+      </div>
+      {events.length > 3 && (
+        <button
+          type="button"
+          className={styles.leaderboardToggle}
+          onClick={onToggle}
+        >
+          {showAll ? 'Show Less' : 'View More'}
+        </button>
+      )}
+
+      {isModalOpen && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalCard}>
+            <h3>Create Recycle-A-Thon</h3>
+            <form onSubmit={handleCreate} className={styles.modalForm}>
+              <label>
+                Name
+                <input
+                  type="text"
+                  value={formState.name}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                  required
+                />
+              </label>
+              <label>
+                End Date
+                <input
+                  type="datetime-local"
+                  value={formState.endDate}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, endDate: e.target.value }))
+                  }
+                  required
+                />
+              </label>
+              {createError && <p className={styles.modalError}>{createError}</p>}
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className={styles.modalClose}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={styles.modalSubmit}
+                >
+                  {isSubmitting ? 'Creating…' : 'Create'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

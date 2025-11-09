@@ -129,6 +129,8 @@ router.get('/active', async (req, res) => {
 
   try {
     const now = new Date();
+    await Challenge.deleteMany({ expiresAt: { $lte: now } });
+
     const universal = await Challenge.findOne({
       type: 'universal',
       expiresAt: { $gt: now },

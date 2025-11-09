@@ -393,8 +393,7 @@ const markChallengeCompletion = async (userId) => {
   }).sort({ createdAt: 1 });
 
   if (direct) {
-    direct.completed = true;
-    await direct.save();
+    await Challenge.deleteOne({ _id: direct._id });
     return direct;
   }
 
