@@ -25,6 +25,41 @@ export default function DashboardPage() {
     points: number;
     profilePicture?: string;
   }>>([]);
+  const [showAllLeaderboard, setShowAllLeaderboard] = useState(false);
+  const [showAllEvents, setShowAllEvents] = useState(false);
+  const [challengeSeconds, setChallengeSeconds] = useState(41 * 60 + 19);
+
+  const eventsData = [
+    {
+      id: 'rocky',
+      name: 'Rocky Recycle-A-Thon',
+      meta: '50 participants',
+      ends: '4/1/2026',
+    },
+    {
+      id: 'forbes',
+      name: 'Forbes Recycle-A-Thon',
+      meta: '2 participants',
+      ends: '11/12/2025',
+    },
+    {
+      id: 'yeh',
+      name: 'Yeh Recycle-A-Thon',
+      meta: '49 participants',
+      ends: '11/30/2025',
+    },
+    {
+      id: 'palmer',
+      name: 'Palmer Recycle-A-Thon',
+      meta: '18 participants',
+      ends: '5/15/2026',
+    },
+  ];
+
+  const minutes = Math.floor(challengeSeconds / 60);
+  const seconds = challengeSeconds % 60;
+  const minutesDigits = minutes.toString().padStart(2, '0').split('');
+  const secondsDigits = seconds.toString().padStart(2, '0').split('');
 
   useEffect(() => {
     const loadLeaderboard = async () => {
@@ -41,6 +76,13 @@ export default function DashboardPage() {
     };
 
     loadLeaderboard();
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setChallengeSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -138,6 +180,36 @@ export default function DashboardPage() {
             </button>
           </div>
 
+          {/* Challenge Card */}
+          <div className={styles.challengeCard}>
+            <div className={styles.challengeHeader}>
+              <span className={styles.challengeIcon}>⚡</span>
+              <div>
+                <p className={styles.challengeTitle}>
+                  Aayush challenged you.
+                </p>
+                <p className={styles.challengeSubtitle}>
+                  You have to recycle something in:
+                </p>
+              </div>
+            </div>
+            <div className={styles.challengeTimer}>
+              {minutesDigits.map((digit, index) => (
+                <div key={`m-${index}`} className={styles.timerDigit}>
+                  {digit}
+                </div>
+              ))}
+              <div className={styles.timerLabelBlock}>m</div>
+              <div className={styles.timerGap} />
+              {secondsDigits.map((digit, index) => (
+                <div key={`s-${index}`} className={styles.timerDigit}>
+                  {digit}
+                </div>
+              ))}
+              <div className={styles.timerLabelBlock}>s</div>
+            </div>
+          </div>
+        
           {/* Points Card */}
           <div className={styles.pointsCard}>
               <div className={styles.pointsCardLeft}>
@@ -147,6 +219,31 @@ export default function DashboardPage() {
               <div className={styles.pointsCardRight}>
                   <Image src="/pfp.jpg" alt="Profile" width={70} height={70} priority />
               </div>
+          </div>
+
+          {/* Streak Card */}
+          <div className={styles.streakCard}>
+            <div className={styles.streakHeader}>
+              <span className={styles.streakIcon}>🔥</span>
+              <h2 className={styles.streakTitle}>5 Day Streak</h2>
+            </div>
+            <div className={styles.streakDays}>
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(
+                (day, idx) => (
+                  <div
+                    key={day}
+                    className={`${styles.streakDay} ${
+                      idx < 3 ? styles.streakDayActive : ''
+                    }`}
+                  >
+                    <span className={styles.streakCheck}>
+                      {idx < 3 ? '✓' : ''}
+                    </span>
+                    <span>{day}</span>
+                  </div>
+                )
+              )}
+            </div>
           </div>
 
           {/* Level Progression */}
@@ -218,7 +315,7 @@ export default function DashboardPage() {
                   <span className={styles.sortIndicator}>Points ↑</span>
               </div>
               <div className={styles.leaderboardList}>
-                {leaderboard.slice(0, 5).map((user) => (
+                {(showAllLeaderboard ? leaderboard : leaderboard.slice(0, 3)).map((user) => (
                   <div key={user._id} className={styles.leaderboardItem}>
                     <Image
                       src={user.profilePicture || '/pfp.jpg'}
@@ -235,6 +332,43 @@ export default function DashboardPage() {
                   <p className={styles.leaderboardEmpty}>No users yet.</p>
                 )}
               </div>
+              {leaderboard.length > 3 && (
+                <button
+                  type="button"
+                  className={styles.leaderboardToggle}
+                  onClick={() => setShowAllLeaderboard((prev) => !prev)}
+                >
+                  {showAllLeaderboard ? 'Show Less' : 'View More'}
+                </button>
+              )}
+          </div>
+
+          {/* Recycle-A-Thons */}
+          <div className={styles.eventsSection}>
+            <div className={styles.eventsHeader}>
+              <h2 className={styles.sectionHeader}>Recycle-A-Thons</h2>
+              <button className={styles.addEventButton}>+</button>
+            </div>
+            <div className={styles.eventsList}>
+              {(showAllEvents ? eventsData : eventsData.slice(0, 3)).map((event) => (
+                <div key={event.id} className={styles.eventItem}>
+                  <div>
+                    <p className={styles.eventName}>{event.name}</p>
+                    <p className={styles.eventMeta}>
+                      {event.meta} | Ends {event.ends}
+                    </p>
+                  </div>
+                  <button className={styles.joinButton}>Join</button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={styles.leaderboardToggle}
+              onClick={() => setShowAllEvents((prev) => !prev)}
+            >
+              {showAllEvents ? 'Show Less' : 'View More'}
+            </button>
           </div>
 
           {/* Recycle Button */}

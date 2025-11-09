@@ -120,6 +120,145 @@
     object-fit: cover;
 }
 
+/* Challenge Card */
+.challengeCard {
+    width: 100%;
+    background: linear-gradient(135deg, #ed5a5a, #eb4646);
+    border-radius: 20px;
+    padding: 16px 18px;
+    color: #1b1b1b;
+    box-shadow: 0 12px 30px rgba(237, 90, 90, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.challengeHeader {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.challengeIcon {
+    font-size: 24px;
+}
+
+.challengeTitle {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.challengeSubtitle {
+    font-size: 14px;
+    margin: 4px 0 0;
+}
+
+.challengeTimer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.timerDigit {
+    background: #0f0f0f;
+    color: #f6f0f0;
+    padding: 12px 10px;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: lighter;
+    min-width: 34px;
+    text-align: center;
+    letter-spacing: 1px;
+}
+
+.timerLabelBlock {
+    background: #0f0f0f;
+    color: #f6f0f0;
+    padding: 12px 10px;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: lighter;
+    min-width: 34px;
+    text-align: center;
+}
+
+.timerGap {
+    width: 12px;
+}
+
+/* Streak Card */
+.streakCard {
+    width: 100%;
+    background: linear-gradient(135deg, #ff7a00, #ff5d00);
+    border-radius: 24px;
+    padding: 7px 15px;
+    color: #1b1b1b;
+    box-shadow: 0 12px 35px rgba(255, 122, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.streakHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.streakIcon {
+    font-size: 24px;
+}
+
+.streakTitle {
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0;
+    padding: 0;
+}
+
+.streakDays {
+    display: flex;
+    gap: 10px;
+    background: #1c1c1c;
+    padding: 14px;
+    border-radius: 20px;
+}
+
+.streakDay {
+    flex: 1;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+    display: flex;
+    font-weight: lighter;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.streakDayActive {
+    color: #fff;
+}
+
+.streakCheck {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.streakDayActive .streakCheck {
+    background: radial-gradient(circle at 30% 30%, #f96c1a, #f96c1a);
+    box-shadow: 0 0 12px rgba(255, 120, 0, 0.5);
+    color: #fff;
+}
+
 /* Level Progression Section */
 .levelProgressionSection {
     display: flex;
@@ -207,7 +346,8 @@
 .leaderboardSection {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
+    margin-top: 12px;
 }
 
 .leaderboardHeader {
@@ -226,9 +366,9 @@
     display: flex;
     flex-direction: column;
     background-color: #1B1C1A;
-    border-radius: 16px;
-    padding: 16px;
-    gap: 12px;
+    border-radius: 20px;
+    padding: 18px;
+    gap: 25px;
 }
 
 .leaderboardItem {
@@ -239,8 +379,8 @@
 }
 
 .leaderboardAvatar {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     object-fit: cover;
     border: none;
@@ -248,9 +388,34 @@
 
 .leaderboardName {
     flex: 1;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 500;
     color: var(--light-text);
+}
+
+.leaderboardSub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-top: 2px;
+}
+
+.leaderboardPoints {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--light-text);
+}
+
+.leaderboardToggle {
+    width: fit-content;
+    align-self: center;
+    margin-top: 12px;
+    padding: 10px 28px;
+    border-radius: 999px;
+    border: none;
+    background: #5EF16F;
+    color: #071205;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 .leaderboardEmpty {
@@ -259,27 +424,67 @@
     padding: 16px 0;
     font-size: 0.9rem;
 }
-.leaderboardPoints {
-    font-size: 14px;
-    font-weight: 600;
+
+.eventsSection {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.eventsHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.addEventButton {
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: #5EF16F;
+    color: #071205;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.eventsList {
+    background: #1B1C1A;
+    border-radius: 20px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 35px;
+}
+
+.eventItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     color: var(--light-text);
 }
 
-.viewMoreButton {
-    width: 100%;
-    padding: 16px;
-    background-color: transparent;
-    color: #5EF16F;
-    border: none;
-    border-top: 1px solid #0D0E0C;
-    font-size: 14px;
+.eventName {
+    margin: 0;
+    font-size: 16px;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
 }
 
-.viewMoreButton:hover {
-    background-color: #0D0E0C;
+.eventMeta {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.joinButton {
+    border: none;
+    border-radius: 999px;
+    padding: 8px 20px;
+    background: #5EF16F;
+    color: #071205;
+    font-weight: 600;
+    cursor: pointer;
+
 }
 
 /* Recycle Button */
