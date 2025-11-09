@@ -182,6 +182,15 @@ router.post("/recycle/confirm", async (req, res) => {
       .json({ error: "A valid userId is required to confirm recycle." });
   }
 
+  if (
+    typeof recyclable === "string" &&
+    recyclable.toLowerCase() !== "yes"
+  ) {
+    return res.status(400).json({
+      error: "This item is not marked as recyclable and cannot be logged.",
+    });
+  }
+
   try {
     const user = await User.findById(userId);
     if (!user) {

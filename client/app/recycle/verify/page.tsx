@@ -61,6 +61,11 @@ function VerifyContent() {
   const handleRecycled = async () => {
     if (isClosing || isSubmitting || !data) return;
 
+    if (data.recyclable?.toLowerCase() !== 'yes') {
+      alert('This item is not recyclable.');
+      return;
+    }
+
     const userId = getUserId();
     if (!userId) {
       router.push('/auth');
@@ -94,21 +99,14 @@ function VerifyContent() {
       if (!response.ok) {
         throw new Error('Failed to confirm recycle');
       }
+      const result = await response.json();
 
       setIsClosing(true);
-  
-    // Retrieve full recycle data from sessionStorage
-    const recycleDataStr = sessionStorage.getItem('recycleData');
-
-    setTimeout(() => {
-        if (recycleDataStr) {
-        // Pass the recycle data to success page via URL
-        router.push(`/recycle/success?data=${encodeURIComponent(recycleDataStr)}`);
-      } else {
-        // Fallback if no data found
-        router.push('/recycle/success');
-        }
-    }, 400);
+      setTimeout(() => {
+        router.push(
+          `/recycle/success?data=${encodeURIComponent(JSON.stringify(result))}`
+        );
+      }, 400);
     } catch (error) {
       console.error('Recycle confirmation failed:', error);
       setIsSubmitting(false);
@@ -129,7 +127,7 @@ function VerifyContent() {
     return null;
   }
 
-  const isRecyclable = data.recyclable?.toLowerCase() == 'yes';
+  const isRecyclable = data.recyclable?.toLowerCase() === 'yes';
   console.log(data.recyclable?.toLowerCase())
   return (
     <ProtectedRoute>

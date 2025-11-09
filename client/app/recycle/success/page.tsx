@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
@@ -8,7 +8,8 @@ import { proxy } from '@/app/calls-config';
 
 type RecycleData = {
   points: number;
-  levelProgress: {
+  streak?: number;
+  levelProgress?: {
     level: number;
     totals: {
       points: number;
@@ -42,25 +43,23 @@ export default function RecycleSuccessPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [step, setStep] = useState(0); // 0 = Points, 1 = CO2, 2 = Streak, 3 = Summary & Leaderboard
-  const [recycleData, setRecycleData] = useState<RecycleData | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
 
-  // Fetch recycle data from URL and leaderboard from API
-  useEffect(() => {
-    // Parse recycle data from URL parameter
+  const recycleData: RecycleData | null = useMemo(() => {
     const dataParam = searchParams.get('data');
-    if (dataParam) {
-      try {
-        const parsedData = JSON.parse(decodeURIComponent(dataParam));
-        setRecycleData(parsedData);
-        // Clean up sessionStorage after retrieving data
-        sessionStorage.removeItem('recycleData');
-      } catch (error) {
-        console.error('Failed to parse recycle data:', error);
-      }
+    if (!dataParam) {
+      return null;
     }
+    try {
+      return JSON.parse(decodeURIComponent(dataParam));
+    } catch (error) {
+      console.error('Failed to parse recycle data:', error);
+      return null;
+    }
+  }, [searchParams]);
 
-    // Fetch leaderboard data
+  // Fetch leaderboard data
+  useEffect(() => {
     const fetchLeaderboard = async () => {
       try {
         const response = await fetch(`${proxy}/api/users/leaderboard`);
@@ -75,7 +74,7 @@ export default function RecycleSuccessPage() {
     };
 
     fetchLeaderboard();
-  }, [searchParams]);
+  }, []);
 
   const handleNext = () => {
     if (step < 3) {
