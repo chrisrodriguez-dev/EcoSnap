@@ -34,9 +34,11 @@ export default function RootLayout({
       <body
         className={`${poppins.className} ${poppins.variable}`}
       >
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+        <div className="app-shell">
+          <AuthProvider>
+            {children}
+          </AuthProvider>
+        </div>
       </body>
     </html>
   );

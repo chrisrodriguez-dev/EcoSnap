@@ -16,10 +16,52 @@ body {
   min-height: 100dvh;
   background-color: var(--main-bg);
   color: var(--light-text);
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
 }
 
 html,
 body {
   max-width: 100%;
   overflow-x: hidden;
+}
+
+.app-shell {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+@media (min-width: 768px) {
+  body {
+    min-height: 100vh;
+    background-color: #000;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    margin: 0 auto;
+    border-radius: 32px;
+    overflow: hidden;
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+  }
+}
+
+button,
+a,
+[role="button"],
+input[type="button"],
+input[type="submit"],
+.clickable {
+  user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+}
+
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
 }

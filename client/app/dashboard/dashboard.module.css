@@ -650,6 +650,26 @@
     transform: translateY(0);
 }
 
+.recycleButton {
+    width: auto;
+}
+
+@media (min-width: 768px) {
+    .recycleButton {
+        left: 50%;
+        right: auto;
+        transform: translate(-50%, 0);
+        width: calc(430px - 32px);
+    }
+
+    .recycleButton:hover {
+        transform: translate(-50%, -2px);
+    }
+
+    .recycleButton:active {
+        transform: translate(-50%, 0);
+    }
+}
 .fadeOverlay {
     position: fixed;
     inset: 0;
