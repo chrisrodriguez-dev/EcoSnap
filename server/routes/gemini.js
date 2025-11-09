@@ -175,6 +175,7 @@ router.post("/recycle/confirm", async (req, res) => {
     preprocessingTip,
     aiResponse,
   } = req.body || {};
+  console.log(req.body);
 
   if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
     return res
@@ -183,7 +184,6 @@ router.post("/recycle/confirm", async (req, res) => {
   }
 
   if (
-    typeof recyclable === "string" &&
     recyclable.toLowerCase() !== "yes"
   ) {
     return res.status(400).json({
