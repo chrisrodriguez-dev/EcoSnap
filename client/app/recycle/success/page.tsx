@@ -446,7 +446,7 @@ export default function RecycleSuccessPage() {
 
               {/* Card 4: Summary & Leaderboard */}
               <div className="w-full flex-shrink-0">
-                <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800 max-h-[500px] overflow-y-auto">
+                <div className="w-full bg-[#1A1A1A] rounded-3xl p-8 shadow-2xl border border-neutral-800 max-h-[500px] overflow-y-auto pb-20">
                   {/* Summary Section */}
                   <h2 className="text-white text-3xl font-bold mb-6">Summary</h2>
 

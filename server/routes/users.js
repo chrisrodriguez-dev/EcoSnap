@@ -264,4 +264,23 @@ router.post('/profile-picture', async (req, res) => {
   }
 });
 
+router.get('/leaderboard', async (_req, res) => {
+  try {
+    const users = await User.find({})
+      .populate('recycles')
+      .sort({ points: -1 })
+      .lean();
+
+    const leaderboard = users.map((doc) => {
+      const { passwordHash, ...rest } = doc;
+      return rest;
+    });
+
+    return res.json({ users: leaderboard });
+  } catch (error) {
+    console.error('Leaderboard fetch error:', error);
+    return res.status(500).json({ message: 'Unable to fetch leaderboard.' });
+  }
+});
+
 module.exports = router;
