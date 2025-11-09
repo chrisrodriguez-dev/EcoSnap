@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import styles from './dashboard.module.css';
 import { ProtectedRoute } from '@/lib/auth/ProtectedRoute';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { getToken } from '@/lib/auth/utils';
+import { getToken, getUserId } from '@/lib/auth/utils';
 import { proxy } from '../calls-config';
 
 const API_BASE = proxy;
@@ -41,6 +41,48 @@ export default function DashboardPage() {
     };
 
     loadLeaderboard();
+  }, []);
+
+  useEffect(() => {
+    const userId = getUserId();
+    if (!userId) {
+      return;
+    }
+
+    const loadCurrentUser = async () => {
+      try {
+        const response = await fetch(`${USERS_ENDPOINT}/user?userId=${userId}`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch current user');
+        }
+        const data = await response.json();
+        const user = data.user;
+        const today = new Date();
+        const weekdayName = today.toLocaleDateString(undefined, {
+          weekday: 'long',
+        });
+        console.log('Today is', weekdayName);
+        const totalStreak = user?.streak || 0;
+        console.log('Current streak total:', totalStreak);
+        const streakDays: string[] = [];
+        for (let i = totalStreak - 1; i >= 0; i--) {
+          const day = new Date(today);
+          day.setDate(day.getDate() - i);
+          streakDays.push(
+            day.toLocaleDateString(undefined, { weekday: 'long' })
+          );
+        }
+        if (streakDays.length > 0) {
+          console.log('Current streak days this week:', streakDays);
+        } else {
+          console.log('No active streak days this week.');
+        }
+      } catch (error) {
+        console.error('Current user fetch error:', error);
+      }
+    };
+
+    loadCurrentUser();
   }, []);
 
   const handleLogout = async () => {
