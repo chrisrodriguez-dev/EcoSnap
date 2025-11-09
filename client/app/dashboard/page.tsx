@@ -12,6 +12,22 @@ import { proxy } from '../calls-config';
 const API_BASE = proxy;
 const USERS_ENDPOINT = `${API_BASE}/api/users`;
 
+type ChallengeInfo = {
+  _id: string;
+  type: 'universal' | 'fromUser';
+  creator?: {
+    _id: string;
+    name: string;
+    username: string;
+  } | null;
+  recipient?: {
+    _id: string;
+    name: string;
+    username: string;
+  } | null;
+  expiresAt: string;
+};
+
 type UserData = {
   _id: string;
   name: string;
@@ -46,7 +62,8 @@ export default function DashboardPage() {
   }>>([]);
   const [showAllLeaderboard, setShowAllLeaderboard] = useState(false);
   const [showAllEvents, setShowAllEvents] = useState(false);
-  const [challengeSeconds, setChallengeSeconds] = useState(41 * 60 + 19);
+  const [activeChallenge, setActiveChallenge] = useState<ChallengeInfo | null>(null);
+  const [challengeSeconds, setChallengeSeconds] = useState<number | null>(null);
 
   const eventsData = [
     {
@@ -75,8 +92,8 @@ export default function DashboardPage() {
     },
   ];
 
-  const minutes = Math.floor(challengeSeconds / 60);
-  const seconds = challengeSeconds % 60;
+  const minutes = challengeSeconds !== null ? Math.floor(challengeSeconds / 60) : 0;
+  const seconds = challengeSeconds !== null ? challengeSeconds % 60 : 0;
   const minutesDigits = minutes.toString().padStart(2, '0').split('');
   const secondsDigits = seconds.toString().padStart(2, '0').split('');
 
@@ -98,8 +115,67 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    const userId = getUserId();
+    if (!userId) {
+      setActiveChallenge(null);
+      setChallengeSeconds(null);
+      return;
+    }
+
+    let isMounted = true;
+
+    const fetchChallenge = async () => {
+      try {
+        const response = await fetch(
+          `${proxy}/api/challenges/active?userId=${userId}`
+        );
+        if (!response.ok) {
+          throw new Error('Failed to fetch challenge');
+        }
+        const data = await response.json();
+        if (!isMounted) return;
+        if (data.challenge) {
+          setActiveChallenge(data.challenge);
+          const expiresAt = new Date(data.challenge.expiresAt).getTime();
+          setChallengeSeconds(
+            Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))
+          );
+        } else {
+          setActiveChallenge(null);
+          setChallengeSeconds(null);
+        }
+      } catch (error) {
+        console.error('Challenge fetch error:', error);
+      }
+    };
+
+    fetchChallenge();
+
+    const countdown = setInterval(() => {
+      setChallengeSeconds((prev) => {
+        if (prev === null) {
+          return null;
+        }
+        if (prev <= 1) {
+          setActiveChallenge(null);
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    const refresher = setInterval(fetchChallenge, 60_000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(countdown);
+      clearInterval(refresher);
+    };
+  }, []);
+
+  useEffect(() => {
     const interval = setInterval(() => {
-      setChallengeSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      setChallengeSeconds((prev) => (prev !== null && prev > 0  ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -181,6 +257,26 @@ export default function DashboardPage() {
     }
   };
 
+  const handleCreateChallenge = async () => {
+    const creator = getUserId();
+    try {
+      const response = await fetch(`${proxy}/api/challenges/universal`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ creator }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to create challenge');
+      }
+      alert('Universal challenge created!');
+    } catch (error) {
+      console.error('Create challenge error:', error);
+      alert('Unable to create challenge right now.');
+    }
+  };
+
   return (
     <ProtectedRoute>
       <div className={styles.appWrapper}>
@@ -203,35 +299,41 @@ export default function DashboardPage() {
           </div>
 
           {/* Challenge Card */}
-          <div className={styles.challengeCard}>
-            <div className={styles.challengeHeader}>
-              <span className={styles.challengeIcon}>⚡</span>
-              <div>
-                <p className={styles.challengeTitle}>
-                  Aayush challenged you.
-                </p>
-                <p className={styles.challengeSubtitle}>
-                  You have to recycle something in:
-                </p>
+          {activeChallenge && challengeSeconds !== null && challengeSeconds > 0 && (
+            <div className={styles.challengeCard}>
+              <div className={styles.challengeHeader}>
+                <span className={styles.challengeIcon}>⚡</span>
+                <div>
+                  <p className={styles.challengeTitle}>
+                    {activeChallenge.type === 'universal'
+                      ? 'Community challenge'
+                      : `${activeChallenge.creator?.name || 'Someone'} challenged you.`}
+                  </p>
+                  <p className={styles.challengeSubtitle}>
+                    {activeChallenge.type === 'universal'
+                      ? 'Recycle something before time runs out:'
+                      : 'You have to recycle something in:'}
+                  </p>
+                </div>
+              </div>
+              <div className={styles.challengeTimer}>
+                {minutesDigits.map((digit, index) => (
+                  <div key={`m-${index}`} className={styles.timerDigit}>
+                    {digit}
+                  </div>
+                ))}
+                <div className={styles.timerLabelBlock}>m</div>
+                <div className={styles.timerGap} />
+                {secondsDigits.map((digit, index) => (
+                  <div key={`s-${index}`} className={styles.timerDigit}>
+                    {digit}
+                  </div>
+                ))}
+                <div className={styles.timerLabelBlock}>s</div>
               </div>
             </div>
-            <div className={styles.challengeTimer}>
-              {minutesDigits.map((digit, index) => (
-                <div key={`m-${index}`} className={styles.timerDigit}>
-                  {digit}
-                </div>
-              ))}
-              <div className={styles.timerLabelBlock}>m</div>
-              <div className={styles.timerGap} />
-              {secondsDigits.map((digit, index) => (
-                <div key={`s-${index}`} className={styles.timerDigit}>
-                  {digit}
-                </div>
-              ))}
-              <div className={styles.timerLabelBlock}>s</div>
-            </div>
-          </div>
-        
+          )}
+
           {/* Points Card */}
           <div className={styles.pointsCard}>
               <div className={styles.pointsCardLeft}>
@@ -358,7 +460,10 @@ export default function DashboardPage() {
                       height={48}
                       className={styles.leaderboardAvatar}
                     />
-                    <span className={styles.leaderboardName}>{user.name}</span>
+                    <div className={styles.leaderboardText}>
+                      <span className={styles.leaderboardName}>{user.name}</span>
+                      <span className={styles.leaderboardSub}>{user.username}</span>
+                    </div>
                     <span className={styles.leaderboardPoints}>{user.points ?? 0} Points</span>
                   </div>
                 ))}
@@ -404,6 +509,14 @@ export default function DashboardPage() {
               {showAllEvents ? 'Show Less' : 'View More'}
             </button>
           </div>
+
+          <button
+            type="button"
+            className={styles.devChallengeButton}
+            onClick={handleCreateChallenge}
+          >
+            Create Universal Challenge
+          </button>
 
           {/* Recycle Button */}
           <button

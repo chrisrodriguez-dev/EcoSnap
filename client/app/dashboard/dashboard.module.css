@@ -387,10 +387,15 @@
 }
 
 .leaderboardName {
-    flex: 1;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--light-text);
+}
+
+.leaderboardText {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
 }
 
 .leaderboardSub {
@@ -484,7 +489,18 @@
     color: #071205;
     font-weight: 600;
     cursor: pointer;
+}
 
+.devChallengeButton {
+    margin-top: 16px;
+    width: 100%;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.05);
+    color: #f6f6f6;
+    font-size: 13px;
+    cursor: pointer;
 }
 
 /* Recycle Button */

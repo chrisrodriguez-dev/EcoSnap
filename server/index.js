@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const userRoutes = require('./routes/users');
 const geminiRoutes = require('./routes/gemini');
+const challengeRoutes = require('./routes/challenges');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -41,6 +42,7 @@ app.use(cors({
 app.use(express.json());
 
 app.use('/api/users', userRoutes);
+app.use('/api/challenges', challengeRoutes);
 app.use('/api', geminiRoutes);
 
 app.get('/api/health', (req, res) => {

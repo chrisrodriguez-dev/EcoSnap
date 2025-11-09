@@ -8,6 +8,7 @@ const { classifyImage } = require("../services/geminiClassifier");
 const { getLevelStats } = require("../services/leveling");
 const User = require("../models/User");
 const Recycle = require("../models/Recycle");
+const Challenge = require("../models/Challenge");
 
 const upload = multer({
   limits: {
@@ -327,11 +328,16 @@ router.post("/recycle/confirm", async (req, res) => {
 
     await user.save();
 
+    const completedChallenge = await markChallengeCompletion(user._id);
+
     res.json({
       recycleId: recycleDoc._id,
       points: sanitizedPoints,
       streak,
       streakIncreased,
+      challengeCompleted: completedChallenge
+        ? { _id: completedChallenge._id, type: completedChallenge.type }
+        : null,
       levelProgress: {
         level: newLevel,
         totals: {
@@ -359,5 +365,40 @@ router.post("/recycle/confirm", async (req, res) => {
     });
   }
 });
+
+const markChallengeCompletion = async (userId) => {
+  const now = new Date();
+
+  const universal = await Challenge.findOne({
+    type: "universal",
+    expiresAt: { $gt: now },
+  }).sort({ createdAt: 1 });
+
+  if (
+    universal &&
+    !universal.completedUsers.some(
+      (id) => id.toString() === userId.toString()
+    )
+  ) {
+    universal.completedUsers.push(userId);
+    await universal.save();
+    return universal;
+  }
+
+  const direct = await Challenge.findOne({
+    type: "fromUser",
+    recipient: userId,
+    completed: false,
+    expiresAt: { $gt: now },
+  }).sort({ createdAt: 1 });
+
+  if (direct) {
+    direct.completed = true;
+    await direct.save();
+    return direct;
+  }
+
+  return null;
+};
 
 module.exports = router;
