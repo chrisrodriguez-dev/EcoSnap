@@ -331,15 +331,25 @@ export default function DashboardPage() {
               </h1>
               {logoutError && <p className={styles.logoutError}>{logoutError}</p>}
             </div>
-            <button
-              type="button"
-              className={styles.logoutButton}
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-              aria-label="Logout"
-            >
-              {isLoggingOut ? '…' : '→'}
-            </button>
+            <div className={styles.topActions}>
+              <button
+                type="button"
+                className={styles.profileButton}
+                onClick={() => router.push('/friends')}
+                aria-label="Friends"
+              >
+                <span aria-hidden="true">👥</span>
+              </button>
+              <button
+                type="button"
+                className={styles.logoutButton}
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                aria-label="Logout"
+              >
+                {isLoggingOut ? '…' : '→'}
+              </button>
+            </div>
           </div>
 
           {/* Challenge Card */}

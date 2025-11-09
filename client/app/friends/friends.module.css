@@ -1,0 +1,130 @@
+.screen {
+  min-height: 100vh;
+  background: #050505;
+  display: flex;
+  justify-content: center;
+  padding: 32px 10px;
+  color: #fff;
+}
+
+.device {
+  width: min(420px, 100%);
+  background: #050505;
+  border-radius: 48px;
+  padding: 4px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.backButton {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  transition: background 0.2s ease;
+}
+
+.backButton:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.pageTitle {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.listCard {
+  background: #1b1c1a;
+  border-radius: 28px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 220px;
+}
+
+.helperText {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  margin: 0;
+}
+
+.friendItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.friendInfo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.friendAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+}
+
+.friendName {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.friendUsername {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.challengeButton {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: #ff4d67;
+  color: #fff;
+  font-weight: lighter;
+  cursor: pointer;
+  font-size: 12px;
+  box-shadow: 0 6px 18px rgba(255, 77, 103, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.challengeButton:active {
+  transform: translateY(1px);
+  box-shadow: 0 4px 12px rgba(255, 77, 103, 0.3);
+}
+
+.challengeButton:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.statusMessage {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
+  text-align: center;
+}

@@ -162,6 +162,25 @@ router.get('/user', async (req, res) => {
   }
 });
 
+router.get('/all', async (_req, res) => {
+  try {
+    const users = await User.find({}, 'name username profilePicture university points streak');
+    const shaped = users.map((user) => ({
+      _id: user._id,
+      name: user.name,
+      username: user.username,
+      profilePicture: user.profilePicture || null,
+      university: user.university || null,
+      points: user.points || 0,
+      streak: user.streak || 0,
+    }));
+    return res.json({ users: shaped });
+  } catch (error) {
+    console.error('Fetch all users error:', error);
+    return res.status(500).json({ message: 'Unable to fetch users.' });
+  }
+});
+
 router.get('/verify', async (req, res) => {
   if (!buildJwtSecret()) {
     return handleMissingSecret(res);

@@ -382,7 +382,7 @@ const markChallengeCompletion = async (userId) => {
       (id) => id.toString() === userId.toString()
     )
   ) {
-    universal.completedUsers.push(userId);
+    universal.completedUsers.push(userObjectId);
     await universal.save();
     return universal;
   }
