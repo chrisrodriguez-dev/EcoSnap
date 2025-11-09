@@ -192,13 +192,6 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setChallengeSeconds((prev) => (prev !== null && prev > 0  ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
     const userId = getUserId();
     if (!userId) {
       return;
