@@ -43,6 +43,7 @@ type UserData = {
   };
   profilePicture?: string;
   streak?: number;
+  streakDates?: string[];
 };
 
 export default function DashboardPage() {
@@ -60,6 +61,16 @@ export default function DashboardPage() {
     points: number;
     profilePicture?: string;
   }>>([]);
+  const [schoolLeaderboard, setSchoolLeaderboard] = useState<Array<{
+    university: string;
+    totalPoints: number;
+    totalItems: number;
+    totalCO2: number;
+    userCount: number;
+    avgPoints: number;
+    avgLevel: number;
+  }>>([]);
+  const [leaderboardType, setLeaderboardType] = useState<'users' | 'schools'>('users');
   const [showAllLeaderboard, setShowAllLeaderboard] = useState(false);
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState<ChallengeInfo | null>(null);
@@ -98,20 +109,27 @@ export default function DashboardPage() {
   const secondsDigits = seconds.toString().padStart(2, '0').split('');
 
   useEffect(() => {
-    const loadLeaderboard = async () => {
+    const loadLeaderboards = async () => {
       try {
-        const response = await fetch(`${USERS_ENDPOINT}/leaderboard`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch leaderboard');
+        // Load user leaderboard (sorted by points)
+        const usersResponse = await fetch(`${USERS_ENDPOINT}/leaderboard?limit=100`);
+        if (usersResponse.ok) {
+          const usersData = await usersResponse.json();
+          setLeaderboard(Array.isArray(usersData.users) ? usersData.users : []);
         }
-        const data = await response.json();
-        setLeaderboard(Array.isArray(data.users) ? data.users : []);
+
+        // Load school leaderboard
+        const schoolsResponse = await fetch(`${USERS_ENDPOINT}/leaderboard/schools?sortBy=totalPoints&limit=50`);
+        if (schoolsResponse.ok) {
+          const schoolsData = await schoolsResponse.json();
+          setSchoolLeaderboard(Array.isArray(schoolsData.schools) ? schoolsData.schools : []);
+        }
       } catch (error) {
         console.error('Leaderboard fetch error:', error);
       }
     };
 
-    loadLeaderboard();
+    loadLeaderboards();
   }, []);
 
   useEffect(() => {
@@ -222,6 +240,34 @@ export default function DashboardPage() {
   const co2Progress = currentUser
     ? Math.min(((currentUser.co2KgReduced / currentUser.nextLevelAt.co2Kg) * 100), 100)
     : 0;
+
+  // Calculate which days of the week are active based on streakDates
+  const getWeekDayStatus = () => {
+    if (!currentUser?.streakDates || currentUser.streakDates.length === 0) {
+      return Array(7).fill(false);
+    }
+
+    const today = new Date();
+    const currentDay = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const weekStatus = Array(7).fill(false);
+
+    // Calculate the start of the current week (Sunday)
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - currentDay);
+    startOfWeek.setHours(0, 0, 0, 0);
+
+    // Check each day of the week
+    for (let i = 0; i < 7; i++) {
+      const dayDate = new Date(startOfWeek);
+      dayDate.setDate(startOfWeek.getDate() + i);
+      const dayKey = dayDate.toISOString().split('T')[0];
+      weekStatus[i] = currentUser.streakDates.includes(dayKey);
+    }
+
+    return weekStatus;
+  };
+
+  const weekDayStatus = getWeekDayStatus();
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -355,7 +401,9 @@ export default function DashboardPage() {
           <div className={styles.streakCard}>
             <div className={styles.streakHeader}>
               <span className={styles.streakIcon}>🔥</span>
-              <h2 className={styles.streakTitle}>5 Day Streak</h2>
+              <h2 className={styles.streakTitle}>
+                {currentUser?.streak || 0} Day Streak
+              </h2>
             </div>
             <div className={styles.streakDays}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(
@@ -363,11 +411,11 @@ export default function DashboardPage() {
                   <div
                     key={day}
                     className={`${styles.streakDay} ${
-                      idx < 3 ? styles.streakDayActive : ''
+                      weekDayStatus[idx] ? styles.streakDayActive : ''
                     }`}
                   >
                     <span className={styles.streakCheck}>
-                      {idx < 3 ? '✓' : ''}
+                      {weekDayStatus[idx] ? '✓' : ''}
                     </span>
                     <span>{day}</span>
                   </div>
@@ -448,30 +496,77 @@ export default function DashboardPage() {
           <div className={styles.leaderboardSection}>
               <div className={styles.leaderboardHeader}>
                   <h2 className={styles.sectionHeader}>Leaderboard</h2>
-                  <span className={styles.sortIndicator}>Points ↑</span>
+                  <span className={styles.sortIndicator}>
+                    {leaderboardType === 'users' ? 'Points ↑' : 'Total Points ↑'}
+                  </span>
               </div>
-              <div className={styles.leaderboardList}>
-                {(showAllLeaderboard ? leaderboard : leaderboard.slice(0, 3)).map((user) => (
-                  <div key={user._id} className={styles.leaderboardItem}>
-                    <Image
-                      src={user.profilePicture || '/pfp.jpg'}
-                      alt={user.name}
-                      width={48}
-                      height={48}
-                      className={styles.leaderboardAvatar}
-                    />
-                    <div className={styles.leaderboardText}>
+
+              {/* Tabs */}
+              <div className={styles.leaderboardTabs}>
+                <button
+                  type="button"
+                  className={`${styles.leaderboardTab} ${leaderboardType === 'users' ? styles.leaderboardTabActive : ''}`}
+                  onClick={() => setLeaderboardType('users')}
+                >
+                  Users
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.leaderboardTab} ${leaderboardType === 'schools' ? styles.leaderboardTabActive : ''}`}
+                  onClick={() => setLeaderboardType('schools')}
+                >
+                  Schools
+                </button>
+              </div>
+
+              {/* User Leaderboard */}
+              {leaderboardType === 'users' && (
+                <div className={styles.leaderboardList}>
+                  {(showAllLeaderboard ? leaderboard : leaderboard.slice(0, 3)).map((user) => (
+                    <div key={user._id} className={styles.leaderboardItem}>
+                      <Image
+                        src={user.profilePicture || '/pfp.jpg'}
+                        alt={user.name}
+                        width={48}
+                        height={48}
+                        className={styles.leaderboardAvatar}
+                      />
+                      <div className={styles.leaderboardText}>
                       <span className={styles.leaderboardName}>{user.name}</span>
-                      <span className={styles.leaderboardSub}>{user.username}</span>
+                        <span className={styles.leaderboardSub}>{user.username}</span>
                     </div>
                     <span className={styles.leaderboardPoints}>{user.points ?? 0} Points</span>
-                  </div>
-                ))}
-                {leaderboard.length === 0 && (
-                  <p className={styles.leaderboardEmpty}>No users yet.</p>
-                )}
-              </div>
-              {leaderboard.length > 3 && (
+                    </div>
+                  ))}
+                  {leaderboard.length === 0 && (
+                    <p className={styles.leaderboardEmpty}>No users yet.</p>
+                  )}
+                </div>
+              )}
+
+              {/* School Leaderboard */}
+              {leaderboardType === 'schools' && (
+                <div className={styles.leaderboardList}>
+                  {(showAllLeaderboard ? schoolLeaderboard : schoolLeaderboard.slice(0, 3)).map((school, index) => (
+                    <div key={index} className={styles.leaderboardItem}>
+                      <div className={styles.schoolRank}>#{index + 1}</div>
+                      <div className={styles.schoolInfo}>
+                        <span className={styles.schoolName}>{school.university}</span>
+                        <span className={styles.schoolMeta}>
+                          {school.userCount} {school.userCount === 1 ? 'student' : 'students'} • Avg Level {school.avgLevel}
+                        </span>
+                      </div>
+                      <span className={styles.leaderboardPoints}>{school.totalPoints} Points</span>
+                    </div>
+                  ))}
+                  {schoolLeaderboard.length === 0 && (
+                    <p className={styles.leaderboardEmpty}>No schools yet.</p>
+                  )}
+                </div>
+              )}
+
+              {((leaderboardType === 'users' && leaderboard.length > 3) ||
+                (leaderboardType === 'schools' && schoolLeaderboard.length > 3)) && (
                 <button
                   type="button"
                   className={styles.leaderboardToggle}

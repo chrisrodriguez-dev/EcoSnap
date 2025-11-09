@@ -265,22 +265,92 @@ router.post('/profile-picture', async (req, res) => {
   }
 });
 
-router.get('/leaderboard', async (_req, res) => {
+// Individual users leaderboard (can filter by metric type)
+router.get('/leaderboard', async (req, res) => {
   try {
+    const { sortBy = 'points', limit = 100 } = req.query;
+
+    // Validate sortBy parameter
+    const validSortFields = ['points', 'itemsRecycled', 'co2KgReduced', 'level', 'streak'];
+    const sortField = validSortFields.includes(sortBy) ? sortBy : 'points';
+
     const users = await User.find({})
-      .populate('recycles')
-      .sort({ points: -1 })
+      .select('-passwordHash')
+      .sort({ [sortField]: -1 })
+      .limit(parseInt(limit, 10) || 100)
       .lean();
 
-    const leaderboard = users.map((doc) => {
-      const { passwordHash, ...rest } = doc;
-      return rest;
+    return res.json({
+      users,
+      sortBy: sortField
     });
-
-    return res.json({ users: leaderboard });
   } catch (error) {
     console.error('Leaderboard fetch error:', error);
     return res.status(500).json({ message: 'Unable to fetch leaderboard.' });
+  }
+});
+
+// School/University leaderboard - aggregates total points by school
+router.get('/leaderboard/schools', async (req, res) => {
+  try {
+    const { sortBy = 'totalPoints', limit = 50 } = req.query;
+
+    const schools = await User.aggregate([
+      {
+        $group: {
+          _id: '$university',
+          totalPoints: { $sum: '$points' },
+          totalItems: { $sum: '$itemsRecycled' },
+          totalCO2: { $sum: '$co2KgReduced' },
+          userCount: { $sum: 1 },
+          avgPoints: { $avg: '$points' },
+          avgLevel: { $avg: '$level' },
+          topUsers: {
+            $push: {
+              name: '$name',
+              username: '$username',
+              points: '$points',
+              profilePicture: '$profilePicture'
+            }
+          }
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          university: '$_id',
+          totalPoints: 1,
+          totalItems: 1,
+          totalCO2: { $round: ['$totalCO2', 2] },
+          userCount: 1,
+          avgPoints: { $round: ['$avgPoints', 2] },
+          avgLevel: { $round: ['$avgLevel', 2] },
+          topUsers: { $slice: ['$topUsers', 3] } // Top 3 users from each school
+        }
+      },
+      {
+        $sort: sortBy === 'totalItems'
+          ? { totalItems: -1 }
+          : sortBy === 'totalCO2'
+          ? { totalCO2: -1 }
+          : sortBy === 'userCount'
+          ? { userCount: -1 }
+          : sortBy === 'avgPoints'
+          ? { avgPoints: -1 }
+          : { totalPoints: -1 }
+      },
+      {
+        $limit: parseInt(limit, 10) || 50
+      }
+    ]);
+
+    return res.json({
+      schools,
+      sortBy
+    });
+  } catch (error) {
+    console.error('School leaderboard fetch error:', error);
+    return res.status(500).json({ message: 'Unable to fetch school leaderboard.' });
   }
 });
 

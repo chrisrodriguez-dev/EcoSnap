@@ -430,6 +430,98 @@
     font-size: 0.9rem;
 }
 
+/* Leaderboard Tabs */
+.leaderboardTabs {
+    display: flex;
+    gap: 8px;
+    background-color: #1B1C1A;
+    border-radius: 12px;
+    padding: 6px;
+}
+
+.leaderboardTab {
+    flex: 1;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.leaderboardTab:hover {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.leaderboardTabActive {
+    background: #5EF16F;
+    color: #071205;
+}
+
+/* Leaderboard Filters */
+.leaderboardFilters {
+    display: flex;
+    justify-content: center;
+    padding: 0 8px;
+}
+
+.leaderboardSelect {
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: #1B1C1A;
+    color: var(--light-text);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.leaderboardSelect:hover {
+    border-color: rgba(94, 241, 111, 0.5);
+}
+
+.leaderboardSelect:focus {
+    border-color: #5EF16F;
+}
+
+/* School Leaderboard Styles */
+.schoolRank {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5EF16F, #4CD65D);
+    color: #071205;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.schoolInfo {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.schoolName {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--light-text);
+}
+
+.schoolMeta {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
 .eventsSection {
     display: flex;
     flex-direction: column;
