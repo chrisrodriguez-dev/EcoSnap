@@ -48,6 +48,12 @@
     font-weight: bold;
 }
 
+.logoWrap {
+    display: flex;
+    justify-content: center;
+    margin: 16px 0;
+}
+
 .authButtons {
     display: flex;
     flex-direction: column;

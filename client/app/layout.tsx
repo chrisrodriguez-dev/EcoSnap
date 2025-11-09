@@ -13,6 +13,9 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "EcoSnap",
   description: "Make Recycling Cool Again",
+  icons: {
+    icon: '/icon_small.png',
+  },
 };
 
 export default function RootLayout({

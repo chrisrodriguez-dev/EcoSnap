@@ -205,6 +205,15 @@ export default function AuthLandingPage() {
       />
       <div className={styles.authContainer}>
         <h1 className={styles.authHeader}>Eco Snap</h1>
+        <div className={styles.logoWrap}>
+          <Image
+            src="/icon_big.png"
+            alt="EcoSnap logo"
+            width={220}
+            height={220}
+            priority
+          />
+        </div>
 
         <div className={styles.authLogo}></div>
 
